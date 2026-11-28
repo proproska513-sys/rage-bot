@@ -2,7 +2,7 @@ import os, time, threading, requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 S = chr(47)
-TOKEN = "9286788881:AAE7Zlt5Gbxk3FGdVHpSMXVFHfARMQRxjL0"
+TOKEN = os.environ.get("BOT_TOKEN", "9286788881:AAE7Zlt5Gbxk3FGdVHpSMXVFHfARMQRxjL0")
 ADM = "".join(["m", "a", "n", "d", "r", "u", "s", "y", "a"])
 URL = f"https:{S}{S}t.me{S}{ADM}"
 API = f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
@@ -122,8 +122,11 @@ def main():
     threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=True).start()
     post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE 24/7 ONLINE!", flush=True); off = 0
     while True:
-        r = post("getUpdates", {"offset": off, "timeout": 20})
-        if r and r.get("ok"):
-            for u in r.get("result", []): off = u.get("update_id", 0) + 1; handle(u)
+        try:
+            r = post("getUpdates", {"offset": off, "timeout": 20})
+            if r and r.get("ok"):
+                for u in r.get("result", []): off = u.get("update_id", 0) + 1; handle(u)
+        except Exception as e:
+            print("LOOP ERR:", e, flush=True); time.sleep(3)
 
 if __name__ == "__main__": main()
