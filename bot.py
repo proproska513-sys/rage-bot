@@ -40,8 +40,8 @@ def mono_paid(kop, ts):
 
 def get_price(link):
     low = link.lower().strip()
-    if ("t.me/nft/" not in low and "://fragment.com" not in low) or "-" not in low.rstrip(S).split(S).pop(): return 0
-    slug = low.rstrip(S).split(S).pop(); col = slug.split("-", 1)[0]
+    if ("t.me/nft/" not in low and "://fragment.com" not in low) or "-" not in low.rstrip(S).split(S)[-1]: return 0
+    slug = low.rstrip(S).split(S)[-1]; col = slug.split("-", 1)[0]
     for u in (f"https:{S}{S}fragment.com{S}gift{S}{slug}", f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale"):
         try:
             html = SESS.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
@@ -62,7 +62,7 @@ def order(c, title, price, target):
     now = int(time.time()); oid = f"{c}_{now}"; kop = random.randint(11, 89)
     r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / 45.6, 2)), "description": f"{title} -> {target}"})
     inv = r.get("result", {}) if isinstance(r, dict) and r.get("ok") else {}
-    ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
+    ORD[oid] = {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}
     rows = [[{"text": "💳 ОПЛАТИТЬ ПЕРЕВОДОМ (КАРТА MONO)", "callback_data": f"card:{oid}", "style": "success"}]]
     if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv["bot_invoice_url"]}])
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
@@ -73,7 +73,10 @@ def handle(u):
         cb = u["callback_query"]; c = cb["message"]["chat"]["id"]; d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb["id"]})
         if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
         if d == "link_nft": ST[c] = {"s": "nl"}; send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
-        if d.startswith("card:"): o = ORD.get(d.split(":", 1)[1]); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o['kop']/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
+        if d.startswith("card:"):
+            o = ORD.get(d.split(":", 1)[1])
+            if o: send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o['kop']/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>")
+            return
         if d.startswith("done:"):
             o = ORD.get(d.split(":", 1)[1])
             if o: send(c, "✅ <b>Отмечено как выдано!</b> Клиент уведомлён."); send(o["c"], f"🎉 <b>ВАШ ЗАКАЗ ВЫДАН!</b>\n📦 <b>{o['t']}</b> отправлен на <code>{o['u']}</code>.\nСпасибо за покупку!", M_KB)
@@ -88,7 +91,8 @@ def handle(u):
                 if CFG["adm"]: send(CFG["adm"], f"🔔 <b>НОВЫЙ ОПЛАЧЕННЫЙ ЗАКАЗ!</b>\n\n📦 Товар: <b>{o['t']}</b>\n💰 Сумма: <code>{o['kop']/100:.2f}</code> <b>грн</b>\n👤 Получатель: <code>{o['u']}</code>", {"inline_keyboard": [[{"text": "✅ ЗАКАЗ ВЫДАН", "callback_data": f"done:{oid}", "style": "success"}]]})
             else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
             return
-        if ":" in d: p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); post("sendMessage", {"chat_id": c, "text": emo}); ST[c] = {"s": "u", "t": k, "p": price}; send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
+        if ":" in d:
+            p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); post("sendMessage", {"chat_id": c, "text": emo}); ST[c] = {"s": "u", "t": k, "p": price}; send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
         return
     m = u.get("message")
     if not m: return
@@ -101,14 +105,13 @@ def handle(u):
     if "мишки" in tx: send(c, "🧸 <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)); return
     if "NFT" in tx: send(c, "🖼 <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)); return
     if "Поддержка" in tx: send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL}]]}); return
-    if "—" in tx and "грн" in tx.lower(): parts = tx.split("—", 1); p = int("".join(x for x in parts[1] if x.isdigit())); ST[c] = {"s": "u", "t": parts[0].strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
+    if "—" in tx and "грн" in tx.lower():
+        parts = tx.split("—", 1); p = int("".join(x for x in parts[1] if x.isdigit())); ST[c] = {"s": "u", "t": parts[0].strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
     if c in ST:
         s = ST.pop(c)
         if s.get("s") == "u": order(c, s["t"], s["p"], tx)
-        else: p = get_price(tx); send(c, "❌ <b>Неправильная ссылка!</b> Скинь рабочую ссылку на NFT:", B_KB) if p == 0 else (ST.update({c: {"s": "u", "t": f"NFT ({tx})", "p": p}}), send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB))
+        else:
+            p = get_price(tx)
+            if p == 0: ST[c] = {"s": "nl"}; send(c, "❌ <b>Неправильная ссылка!</b> Скинь рабочую ссылку на NFT:", B_KB)
+            else: ST[c] = {"s": "u", "t": f"NFT ({tx})", "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
 
-class H(BaseHTTPRequestHandler):
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
-    def log_message(self, *a): pass
-
-def loop():
