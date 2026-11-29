@@ -18,7 +18,7 @@ def post(m, d):
     except Exception: return {}
 
 def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE LIVE!", flush=True); off = 0
+    post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE FIXED 24/7!", flush=True); off = 0
     while True:
         try:
             r = post("getUpdates", {"offset": off, "timeout": 10})
@@ -82,7 +82,7 @@ def auto_send(o):
     o.update({"done": True})
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
@@ -92,7 +92,8 @@ def order(c, title, price, target):
     r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / 45.6, 2)), "description": f"{title} -> {target}"})
     inv = r.get("result", {}) if isinstance(r, dict) and r.get("ok") else {}
     ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
-    rows = [[{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv["bot_invoice_url"]}]] if inv.get("bot_invoice_url") else []
+    rows = [[{"text": "💳 ОПЛАТИТЬ ПЕРЕВОДОМ (КАРТА MONO)", "callback_data": f"card:{oid}", "style": "success"}]]
+    if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv["bot_invoice_url"]}])
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>АВТООПЛАТА MONO / CRYPTO</b>\n\nПереведи <b>ТОЧНУЮ СУММУ</b>:\n💰 <code>{price}.{kop}</code> <b>грн</b>\n💳 Карта Mono: <code>4874 0700 2382 7379</code>\n\n⚠️ <i>Переведи ровно с копейками и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>", {"inline_keyboard": rows})
 
@@ -107,7 +108,7 @@ def handle(u):
         if tx == "Эксклюзивные мишки": send(c, f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)); return
         if tx == "NFT-подарки": send(c, f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)); return
         if tx == "Поддержка": send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL}]]}); return
-        if "грн" in tx.lower(): parts = tx.replace("—", "-").split("-", 1); p = int("".join(x for x in parts[1] if x.isdigit())); ST[c] = {"s": "u", "t": parts[0].strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
+        if "грн" in tx.lower(): parts = tx.replace("—", "-").split("-", 1); p = int("".join(x for x in parts if x.isdigit())); ST[c] = {"s": "u", "t": parts.strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
         if c in ST:
             s = ST.pop(c)
             if s["s"] == "u": order(c, s["t"], s["p"], tx)
@@ -117,7 +118,5 @@ def handle(u):
         cb = u["callback_query"]; c = cb["message"]["chat"]["id"]; d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb["id"]})
         if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
         if d == "link_nft": ST[c] = {"s": "nl"}; send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
-        if d.startswith("chk:"):
-            oid = d.split(":", 1)[1]; o = ORD.get(oid)
-            if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
-            r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
+        if d.startswith("card:"):
+            o = ORD.get(d.split(":", 1))
