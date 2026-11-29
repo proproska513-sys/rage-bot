@@ -1,4 +1,4 @@
-\import os, time, random, threading, requests
+import os, time, random, threading, requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 S = chr(47)
@@ -117,3 +117,5 @@ def handle(u):
     c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
     if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
     act = {"ТГ Звёзды": (f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB), "Telegram Premium": (f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB), "Подарки": (f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g")), "Эксклюзивные мишки": (f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)), "NFT-подарки": (f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)), "Поддержка": (f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL, "style": "danger"}]]})}.get(tx)
+    if act: ST.pop(c, None); t, k = act; send(c, t, k); return
+    if c in ST:
