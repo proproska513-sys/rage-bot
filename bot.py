@@ -124,4 +124,3 @@ def handle(u):
         l, r = tx.split("—", 1); p = int("".join(x for x in r if x.isdigit())); ST.update({c: {"s": "u", "t": l.strip(), "p": p}})
         send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
 
-def main():
