@@ -69,7 +69,7 @@ def get_price(link):
     return 0
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
@@ -111,4 +111,6 @@ def handle(u):
     c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
     if m.get("from", {}).get("username", "").lower() == ADM: CFG.update({"adm": c})
     if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
-    if "—" in tx: a, b = tx.split("—", 1); p = int("".join(x for x in b if x.isdigit()) or 0); ST[c] = {"s": "u", "t": a.strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
+    if "Звёзды" in tx: send(c, "⭐️ <b>TELEGRAM STARS</b>", S_KB); return
+    if "Premium" in tx: send(c, "👑 <b>TELEGRAM PREMIUM</b>", P_KB); return
+    if "Подарки" in tx: send(c, "🎁 <b>ПОДАРКИ</b>", cat(GIFTS, "g")); return
