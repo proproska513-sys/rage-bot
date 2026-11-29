@@ -3,7 +3,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 
 S = chr(47)
 TOKEN = os.environ.get("BOT_TOKEN", "")
-ADM = "".join(["m", "a", "n", "d", "r", "u", "s", "y", "a"])
+ADM = "mandrusya"
 URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
 CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
 ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
@@ -33,15 +33,14 @@ GIFTS = {"💝 Сердце (15⭐)": (12, "💝"), "🧸 Плюшевый ми�
 EX_BEARS = {"🧸 Toy Bear (Лимитка)": (470, "🧸"), "💝 Valentine Bear (14 фев)": (210, "💝"), "🎅 Santa Bear (Новый год)": (240, "🎅"), "🌷 Spring Bear (8 марта)": (195, "🌷"), "🎃 Spooky Bear (Хэллоуин)": (260, "🎃"), "🐰 Easter Bear (Пасха)": (220, "🐰")}
 NFTS = {"🐸 Plush Pepe NFT": (1730, "🐸"), "🧢 Durov's Cap": (1190, "🧢"), "🍑 Precious Peach": (650, "🍑"), "🚬 Vintage Cigar": (360, "🚬"), "📅 Homemade Cake": (135, "🎂"), "🍭 Lol Pop NFT": (120, "🍭"), "🍬 Candy Cane": (125, "🍬"), "🎃 Scared Cat": (360, "🎃"), "🔮 Crystal Ball": (270, "🔮"), "🎩 Top Hat": (225, "🎩"), "⌚️ Swiss Watch": (515, "⌚️"), "💍 Diamond Ring": (335, "💍"), "🍸 Berry Box": (180, "🍸"), "🧿 Evil Eye": (155, "🧿"), "🍷 Spiced Wine": (145, "🍷")}
 
-E_BOLT, E_STAR, E_CROWN, E_GEM, E_FIRE, E_GIFT, E_BEAR, E_SOS = "5368324170671202286", "5447644880824181073", "5372981976804366741", "5465665476971471368", "5424972470023104089", "5373032425667498601", "5370838923828209944", "5373174941095051646"
 def pe(i, f): return f'<tg-emoji emoji-id="{i}">{f}</tg-emoji>'
 def bt(t, st, i): return {"text": t, "style": st, "icon_custom_emoji_id": i}
 
-M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", E_STAR), bt("Telegram Premium", "success", E_CROWN)], [bt("Подарки", "primary", E_GIFT), bt("Эксклюзивные мишки", "success", E_BEAR)], [bt("NFT-подарки", "success", E_FIRE), bt("Поддержка", "danger", E_SOS)]], "resize_keyboard": True}
+M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", "5447644880824181073"), bt("Telegram Premium", "success", "5372981976804366741")], [bt("Подарки", "primary", "5373032425667498601"), bt("Эксклюзивные мишки", "success", "5370838923828209944")], [bt("NFT-подарки", "success", "5424972470023104089"), bt("Поддержка", "danger", "5373174941095051646")]], "resize_keyboard": True}
 B_KB = {"keyboard": [[{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
-S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", E_STAR), bt("100 Stars — 76 грн", "primary", E_STAR)], [bt("250 Stars — 190 грн", "success", E_FIRE), bt("500 Stars — 380 грн", "success", E_FIRE)], [bt("1000 Stars — 760 грн", "success", E_CROWN)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
-P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", E_GEM), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", E_CROWN)], [bt("1 ГОД — 1430 ГРН", "success", E_FIRE)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
-TXT = f"{pe(E_BOLT, '⚡️')} <b>RAGE STORE // DIGITAL MARKET</b>\nАвтовыдача 24/7 (Monobank + CryptoBot).\n\n{pe(E_STAR, '⭐️')} <b>Telegram Stars</b> • {pe(E_CROWN, '👑')} <b>Premium</b>\n{pe(E_GIFT, '🎁')} <b>Подарки</b> • {pe(E_BEAR, '🧸')} <b>Эксклюзивные мишки</b> • {pe(E_FIRE, '🖼')} <b>NFT</b>\n\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел в меню внизу</i> ⬇️"
+S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", "5447644880824181073"), bt("100 Stars — 76 грн", "primary", "5447644880824181073")], [bt("250 Stars — 190 грн", "success", "5424972470023104089"), bt("500 Stars — 380 грн", "success", "5424972470023104089")], [bt("1000 Stars — 760 грн", "success", "5372981976804366741")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
+P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", "5465665476971471368"), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", "5372981976804366741")], [bt("1 ГОД — 1430 ГРН", "success", "5424972470023104089")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
+TXT = f"{pe('5368324170671202286', '⚡️')} <b>RAGE STORE // DIGITAL MARKET</b>\nАвтовыдача 24/7 (Monobank + CryptoBot).\n\n{pe('5447644880824181073', '⭐️')} <b>Telegram Stars</b> • {pe('5372981976804366741', '👑')} <b>Premium</b>\n{pe('5373032425667498601', '🎁')} <b>Подарки</b> • {pe('5370838923828209944', '🧸')} <b>Эксклюзивные мишки</b> • {pe('5424972470023104089', '🖼')} <b>NFT</b>\n\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел в меню внизу</i> ⬇️"
 
 def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
 def stk(c, e): post("sendMessage", {"chat_id": c, "text": e})
@@ -84,7 +83,7 @@ def auto_send(o):
     o.update({"done": True})
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
@@ -101,21 +100,22 @@ def order(c, title, price, target):
 
 def handle(u):
     if "callback_query" in u:
-        cb = u.get("callback_query", {}); c = cb.get("message", {}).get("chat", {}).get("id"); d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
+        cb = u["callback_query"]; c = cb["message"]["chat"]["id"]; d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb["id"]})
         if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
-        if d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
-        if d.startswith("card:"): o = ORD.get(d.split(":", 1).pop()); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o.get('kop', 0) / 100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
+        if d == "link_nft": ST[c] = {"s": "nl"}; send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
+        if d.startswith("card:"): o = ORD.get(d.split(":", 1)[1]); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o['kop'] / 100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
         if d.startswith("chk:"):
-            o = ORD.get(d.split(":", 1).pop())
+            o = ORD.get(d.split(":", 1)[1])
             if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
             r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
             it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)): auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
+            if (it and it[0].get("status") == "paid") or mono_paid(o["kop"], o["ts"]): auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o['t']}</b> -> <code>{o['u']}</code>", M_KB)
             else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
             return
-        if ":" in d: pts = d.split(":", 1); p, k = pts.pop(0), pts.pop(); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
+        if ":" in d: p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST[c] = {"s": "u", "t": k, "p": price}; send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
         return
     m = u.get("message")
     if not m: return
-    c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
+    c = m["chat"]["id"]; tx = m.get("text", "").strip()
     if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
+    if tx == "ТГ Звёзды": send(c, "⭐️ <b>TELEGRAM STARS</b>", S_KB); return
