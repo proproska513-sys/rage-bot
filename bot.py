@@ -18,7 +18,7 @@ def post(m, d):
     except Exception: return {}
 
 def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE SAFE 24/7!", flush=True); off = 0
+    post("deleteWebhook", {"drop_pending_updates": True}); off = 0
     while True:
         try:
             r = post("getUpdates", {"offset": off, "timeout": 10})
@@ -122,3 +122,5 @@ def handle(u):
             pts = d.split(":", 1); p, k = pts.pop(0), pts.pop()
             src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
         return
+    m = u.get("message")
+    if not m: return
