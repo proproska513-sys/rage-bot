@@ -9,6 +9,10 @@ TON_UAH, USDT_UAH = 45, 45.6
 CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
 ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
 
+GIFTS = {"💝 Сердце (15⭐)": (12, "💝"), "🧸 Плюшевый мишка (15⭐)": (12, "🧸"), "🌹 Роза (25⭐)": (20, "🌹"), "🎁 Коробка (25⭐)": (20, "🎁"), "🍾 Шампанское (50⭐)": (39, "🍾"), "🎂 Торт (50⭐)": (39, "🎂"), "💐 Букет (50⭐)": (39, "💐"), "🚀 Ракета (50⭐)": (39, "🚀"), "🏆 Кубок (100⭐)": (78, "🏆"), "💍 Кольцо (100⭐)": (78, "💍"), "💎 Бриллиант (100⭐)": (78, "💎")}
+EX_BEARS = {"🧸 Toy Bear (Лимитка)": (470, "🧸"), "💝 Valentine Bear (14 фев)": (210, "💝"), "🎅 Santa Bear (Новый год)": (240, "🎅"), "🌷 Spring Bear (8 марта)": (195, "🌷"), "🎃 Spooky Bear (Хэллоуин)": (260, "🎃"), "🐰 Easter Bear (Пасха)": (220, "🐰")}
+NFTS = {"🐸 Plush Pepe NFT": (1730, "🐸"), "🧢 Durov's Cap": (1190, "🧢"), "🍑 Precious Peach": (650, "🍑"), "🚬 Vintage Cigar": (360, "🚬"), "📅 Homemade Cake": (135, "🎂"), "🍭 Lol Pop NFT": (120, "🍭"), "🍬 Candy Cane": (125, "🍬"), "🎃 Scared Cat": (360, "🎃"), "🔮 Crystal Ball": (270, "🔮"), "🎩 Top Hat": (225, "🎩"), "⌚️ Swiss Watch": (515, "⌚️"), "💍 Diamond Ring": (335, "💍"), "🍸 Berry Box": (180, "🍸"), "🧿 Evil Eye": (155, "🧿"), "🍷 Spiced Wine": (145, "🍷")}
+
 class H(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
     def log_message(self, *a): pass
@@ -121,12 +125,3 @@ def handle(u):
         if stp == "u": ST.pop(c, None); order(c, s.get("t"), s.get("p"), tx)
         elif stp == "nl": p = get_price(tx); ST.update({c: {"s": "u", "t": f"NFT ({tx})", "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
     elif "грн" in tx or "ГРН" in tx:
-        parts = tx.replace("—", "-").split("-", 1); p = int("".join(x for x in parts.pop() if x.isdigit()))
-        ST.update({c: {"s": "u", "t": parts.pop(0).strip(), "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
-    elif "Звёзды" in tx: send(c, f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB)
-    elif "Premium" in tx: send(c, f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB)
-    elif tx == "Подарки": send(c, f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g"))
-    elif tx == "Эксклюзивные мишки": send(c, f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ ПРАЗДНИЧНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True))
-    elif tx == "NFT-подарки": send(c, f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True))
-    elif "Поддержка" in tx: send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL, "style": "danger"}]]})
-
