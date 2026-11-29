@@ -2,7 +2,7 @@ import os, time, random, threading, requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 S = chr(47)
-TOKEN = os.environ.get("BOT_TOKEN", "9286788881:AAE7Zlt5Gbxk3FGdVHpSMXVFHfARMQRxjL0")
+TOKEN = "9286788881:AAE7Zlt5Gbxk3FGdVHpSMXVFHfARMQRxjL0"
 ADM = "".join(["m", "a", "n", "d", "r", "u", "s", "y", "a"])
 URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
 CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
@@ -18,7 +18,9 @@ def post(m, d):
     except Exception: return {}
 
 def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); print("BOT STARTED!", flush=True); off = 0
+    print("ME:", post("getMe", {}), flush=True)
+    post("deleteWebhook", {"drop_pending_updates": True})
+    off = 0
     while True:
         try:
             r = post("getUpdates", {"offset": off, "timeout": 10})
@@ -84,7 +86,7 @@ def auto_send(o):
     o.update({"done": True})
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
