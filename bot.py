@@ -4,12 +4,9 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 S = chr(47)
 TOKEN = os.environ.get("BOT_TOKEN", "9286788881:AAE7Zlt5Gbxk3FGdVHpSMXVFHfARMQRxjL0")
 ADM = "".join(["m", "a", "n", "d", "r", "u", "s", "y", "a"])
-URL = f"https:{S}{S}t.me{S}{ADM}"
-API = f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
+URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
 TON_UAH, USDT_UAH = 45, 45.6
-CPAY = os.environ.get("CPAY", "")
-MONO_PERS = os.environ.get("MONO_PERS", "")
-SPLIT_KEY = os.environ.get("SPLIT_KEY", "")
+CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
 
 E_BOLT, E_STAR, E_CROWN, E_GEM, E_FIRE, E_GIFT, E_BEAR, E_SOS = "5368324170671202286", "5447644880824181073", "5372981976804366741", "5465665476971471368", "5424972470023104089", "5373032425667498601", "5370838923828209944", "5373174941095051646"
 def pe(i, f): return f'<tg-emoji emoji-id="{i}">{f}</tg-emoji>'
@@ -18,19 +15,17 @@ def bt(t, st, i): return {"text": t, "style": st, "icon_custom_emoji_id": i}
 BEARS = {"🧸 Плюшевый мишка (15⭐)": (12, "🧸"), "🐻 Бурый мишка (15⭐)": (12, "🐻"), "🐼 Панда-мишка (25⭐)": (20, "🐼"), "🐨 Коала-мишка (50⭐)": (39, "🐨"), "🧸 Toy Bear NFT": (470, "🧸")}
 GIFTS = {"💝 Сердце (15⭐)": (12, "💝"), "🌹 Роза (25⭐)": (20, "🌹"), "🎁 Коробка (25⭐)": (20, "🎁"), "🍾 Шампанское (50⭐)": (39, "🍾"), "🎂 Торт (50⭐)": (39, "🎂"), "💐 Букет (50⭐)": (39, "💐"), "🚀 Ракета (50⭐)": (39, "🚀"), "🏆 Кубок (100⭐)": (78, "🏆"), "💍 Кольцо (100⭐)": (78, "💍"), "💎 Бриллиант (100⭐)": (78, "💎")}
 NFTS = {"🐸 Plush Pepe NFT": (1730, "🐸"), "🧢 Durov's Cap": (1190, "🧢"), "🍑 Precious Peach": (650, "🍑"), "🚬 Vintage Cigar": (360, "🚬"), "📅 Homemade Cake": (135, "🎂"), "🍭 Lol Pop NFT": (120, "🍭"), "🍬 Candy Cane": (125, "🍬"), "🎃 Scared Cat": (360, "🎃"), "🔮 Crystal Ball": (270, "🔮"), "🎩 Top Hat": (225, "🎩"), "⌚️ Swiss Watch": (515, "⌚️"), "💍 Diamond Ring": (335, "💍"), "🍸 Berry Box": (180, "🍸"), "🧿 Evil Eye": (155, "🧿"), "🍷 Spiced Wine": (145, "🍷")}
-ST, ORD, MCACHE = {}, {}, {"ts": 0, "tx": []}
+ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
 
 def get_price(link):
-    slug = link.rstrip(S).split(S).pop().lower()
-    col = slug.split("-").pop(0)
+    slug = link.rstrip(S).split(S).pop().lower(); col = slug.split("-").pop(0)
     for u in (f"https:{S}{S}fragment.com{S}gift{S}{slug}", f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale"):
         try:
             html = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
             for p in html.split('icon-ton">'):
                 if 'tm-value">' in p:
                     raw = p.split('tm-value">', 1).pop().split("<", 1).pop(0).replace(",", "").strip()
-                    if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 500:
-                        return round(float(raw) * TON_UAH) + 20
+                    if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 500: return round(float(raw) * TON_UAH) + 20
         except Exception: pass
     return 839
 
@@ -47,26 +42,21 @@ def cpay(m, d):
     try: return requests.post(f"https:{S}{S}pay.crypt.bot{S}api{S}{m}", json=d, headers={"Crypto-Pay-API-Token": CPAY}, timeout=20).json()
     except Exception: return None
 
-def mono_card_paid(kop_amount, created_ts):
+def mono_paid(kop, ts):
     if not MONO_PERS: return False
     now = int(time.time())
-    if now - MCACHE.get("ts", 0) >= 62:
+    if now - MC.get("ts", 0) >= 62:
         try:
-            u = f"https:{S}{S}api.monobank.ua{S}personal{S}statement{S}0{S}{now - 1800}"
-            r = requests.get(u, headers={"X-Token": MONO_PERS}, timeout=15).json()
-            if isinstance(r, list): MCACHE.update({"ts": now, "tx": r})
+            r = requests.get(f"https:{S}{S}api.monobank.ua{S}personal{S}statement{S}0{S}{now - 1800}", headers={"X-Token": MONO_PERS}, timeout=15).json()
+            if isinstance(r, list): MC.update({"ts": now, "tx": r})
         except Exception: pass
-    for item in MCACHE.get("tx", []):
-        if item.get("amount") == kop_amount and item.get("time", 0) >= created_ts - 60:
-            return True
-    return False
+    return any(x.get("amount") == kop and x.get("time", 0) >= ts - 60 for x in MC.get("tx", []))
 
 def auto_send(o):
     if SPLIT_KEY:
         try:
-            t = o.get("t", ""); u = o.get("u", "").lstrip("@"); d = "".join(c for c in t if c.isdigit()); q = int(d) if d else 50
-            ep = "premium" if ("МЕСЯЦ" in t or "ГОД" in t) else "stars"
-            requests.post(f"https:{S}{S}api.split.tg{S}v1{S}buy{S}{ep}", json={"username": u, "months": q, "quantity": q}, headers={"Authorization": f"Bearer {SPLIT_KEY}"}, timeout=15)
+            t, u = o.get("t", ""), o.get("u", "").lstrip("@"); d = "".join(c for c in t if c.isdigit()); q = int(d) if d else 50
+            requests.post(f"https:{S}{S}api.split.tg{S}v1{S}buy{S}{'premium' if 'МЕСЯЦ' in t or 'ГОД' in t else 'stars'}", json={"username": u, "months": q, "quantity": q}, headers={"Authorization": f"Bearer {SPLIT_KEY}"}, timeout=15)
         except Exception: pass
     o.update({"done": True})
 
@@ -81,15 +71,12 @@ def stk(c, e): post("sendMessage", {"chat_id": c, "text": e})
 
 def order(c, title, price, target):
     now = int(time.time()); oid = f"{c}_{now}"; kop = random.randint(11, 89)
-    exact_uah = f"{price}.{kop}"; exact_kop = price * 100 + kop
     r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / USDT_UAH, 2)), "description": f"{title} -> {target}"})
     inv = r.get("result", {}) if r and r.get("ok") else {}
-    ORD.update({oid: {"c": c, "t": title, "p": price, "kop": exact_kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
-    rows = []
-    if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url"), "style": "success"}])
-    rows.append([{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}])
-    rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
-    send(c, f"💳 <b>АВТООПЛАТА MONOBANK / CRYPTOBOT</b>\n\nДля автооплаты картой переведи <b>ТОЧНУЮ СУММУ</b>:\n💰 <code>{exact_uah}</code> <b>грн</b>\n💳 Карта Mono: <code>4874 0700 2382 7379</code>\n\n⚠️ <i>Переведи ровно с копейками (<code>{exact_uah}</code> грн) и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>", {"inline_keyboard": rows})
+    ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
+    rows = [[{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url"), "style": "success"}]] if inv.get("bot_invoice_url") else []
+    rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
+    send(c, f"💳 <b>АВТООПЛАТА MONO / CRYPTO</b>\n\nПереведи <b>ТОЧНУЮ СУММУ</b>:\n💰 <code>{price}.{kop}</code> <b>грн</b>\n💳 Карта Mono: <code>4874 0700 2382 7379</code>\n\n⚠️ <i>Переведи ровно с копейками и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>", {"inline_keyboard": rows})
 
 def cat(d, p, nft=False):
     rows = [[{"text": f"{k} — {next(iter(v))} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
@@ -112,9 +99,9 @@ def handle(u):
             if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
             r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else None
             it = r.get("result", {}).get("items", []) if r and r.get("ok") else []
-            paid = (next(iter(it), {}).get("status") == "paid") or mono_card_paid(o.get("kop", 0), o.get("ts", 0))
-            if paid: auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
-            else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми «ПРОВЕРИТЬ ОПЛАТУ» снова).")
+            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
+                auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
+            else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
         return
 
     m = u.get("message")
@@ -132,3 +119,9 @@ def handle(u):
     elif tx == "Мишки": send(c, f"{pe(E_BEAR, '🧸')} <b>МИШКИ</b>", cat(BEARS, "b"))
     elif tx == "Подарки": send(c, f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g"))
     elif tx == "NFT-подарки": send(c, f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True))
+    elif "Поддержка" in tx: send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL, "style": "danger"}]]})
+    elif "—" in tx:
+        l, r = tx.split("—", 1); p = int("".join(x for x in r if x.isdigit())); ST.update({c: {"s": "u", "t": l.strip(), "p": p}})
+        send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
+
+def main():
