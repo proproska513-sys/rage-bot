@@ -110,8 +110,10 @@ def on_cb(cb):
         return
     p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
 
-def on_msg(m):
+def handle(u):
+    if "callback_query" in u: on_cb(u.get("callback_query", {})); return
+    m = u.get("message")
+    if not m: return
     c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
     if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
     act = {"ТГ Звёзды": (f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB), "Telegram Premium": (f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB), "Подарки": (f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g")), "Эксклюзивные мишки": (f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)), "NFT-подарки": (f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)), "Поддержка": (f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL, "style": "danger"}]]})}.get(tx)
-    if act: ST.pop(c, None); t, k = act; send(c, t, k); return
