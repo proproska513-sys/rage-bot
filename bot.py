@@ -82,7 +82,7 @@ def auto_send(o):
     o.update({"done": True})
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
