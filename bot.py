@@ -5,29 +5,8 @@ S = chr(47)
 TOKEN = os.environ.get("BOT_TOKEN", "9286788881:AAE7Zlt5Gbxk3FGdVHpSMXVFHfARMQRxjL0")
 ADM = "".join(["m", "a", "n", "d", "r", "u", "s", "y", "a"])
 URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
-TON_UAH, USDT_UAH = 45, 45.6
 CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
 ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
-
-class H(BaseHTTPRequestHandler):
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
-    def log_message(self, *a): pass
-
-def post(m, d):
-    try: return requests.post(API + m, json=d, timeout=25).json()
-    except Exception: time.sleep(2); return None
-
-def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE 24/7 ONLINE!", flush=True); off = 0
-    while True:
-        try:
-            r = post("getUpdates", {"offset": off, "timeout": 20})
-            if r and r.get("ok"):
-                for u in r.get("result", []): off = u.get("update_id", 0) + 1; handle(u)
-        except Exception: time.sleep(3)
-
-threading.Thread(target=loop, daemon=False).start()
-threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=False).start()
 
 GIFTS = {"💝 Сердце (15⭐)": (12, "💝"), "🧸 Плюшевый мишка (15⭐)": (12, "🧸"), "🌹 Роза (25⭐)": (20, "🌹"), "🎁 Коробка (25⭐)": (20, "🎁"), "🍾 Шампанское (50⭐)": (39, "🍾"), "🎂 Торт (50⭐)": (39, "🎂"), "💐 Букет (50⭐)": (39, "💐"), "🚀 Ракета (50⭐)": (39, "🚀"), "🏆 Кубок (100⭐)": (78, "🏆"), "💍 Кольцо (100⭐)": (78, "💍"), "💎 Бриллиант (100⭐)": (78, "💎")}
 EX_BEARS = {"🧸 Toy Bear (Лимитка)": (470, "🧸"), "💝 Valentine Bear (14 фев)": (210, "💝"), "🎅 Santa Bear (Новый год)": (240, "🎅"), "🌷 Spring Bear (8 марта)": (195, "🌷"), "🎃 Spooky Bear (Хэллоуин)": (260, "🎃"), "🐰 Easter Bear (Пасха)": (220, "🐰")}
@@ -43,6 +22,14 @@ S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", E_STAR), bt("100 S
 P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", E_GEM), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", E_CROWN)], [bt("1 ГОД — 1430 ГРН", "success", E_FIRE)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 TXT = f"{pe(E_BOLT, '⚡️')} <b>RAGE STORE // DIGITAL MARKET</b>\nАвтовыдача 24/7 (Monobank + CryptoBot).\n\n{pe(E_STAR, '⭐️')} <b>Telegram Stars</b> • {pe(E_CROWN, '👑')} <b>Premium</b>\n{pe(E_GIFT, '🎁')} <b>Подарки</b> • {pe(E_BEAR, '🧸')} <b>Эксклюзивные мишки</b> • {pe(E_FIRE, '🖼')} <b>NFT</b>\n\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел в меню внизу</i> ⬇️"
 
+class H(BaseHTTPRequestHandler):
+    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
+    def log_message(self, *a): pass
+
+def post(m, d):
+    try: return requests.post(API + m, json=d, timeout=25).json()
+    except Exception: time.sleep(2); return None
+
 def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
 def stk(c, e): post("sendMessage", {"chat_id": c, "text": e})
 
@@ -54,7 +41,7 @@ def get_price(link):
             for p in html.split('icon-ton">'):
                 if 'tm-value">' in p:
                     raw = p.split('tm-value">', 1).pop().split("<", 1).pop(0).replace(",", "").strip()
-                    if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 500: return round(float(raw) * TON_UAH) + 20
+                    if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 500: return round(float(raw) * 45) + 20
         except Exception: pass
     return 839
 
@@ -89,7 +76,7 @@ def cat(d, p, nft=False):
 
 def order(c, title, price, target):
     now = int(time.time()); oid = f"{c}_{now}"; kop = random.randint(11, 89)
-    r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / USDT_UAH, 2)), "description": f"{title} -> {target}"})
+    r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / 45.6, 2)), "description": f"{title} -> {target}"})
     inv = r.get("result", {}) if r and r.get("ok") else {}
     ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
     rows = [[{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url"), "style": "success"}]] if inv.get("bot_invoice_url") else []
@@ -103,18 +90,15 @@ def handle(u):
         if d == "main": ST.pop(c, None); send(c, TXT, M_KB)
         elif d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или лимитированного мишку:", B_KB)
         elif d.startswith("b:") or d.startswith("g:") or d.startswith("n:"):
-            p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS)
-            price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
+            p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
         elif d.startswith("chk:"):
             _, oid = d.split(":", 1); o = ORD.get(oid)
             if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
             r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else None
             it = r.get("result", {}).get("items", []) if r and r.get("ok") else []
-            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
-                auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
+            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)): auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
             else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
         return
-
     m = u.get("message")
     if not m: return
     c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
@@ -124,4 +108,4 @@ def handle(u):
         if stp == "u": ST.pop(c, None); order(c, s.get("t"), s.get("p"), tx)
         elif stp == "nl": p = get_price(tx); ST.update({c: {"s": "u", "t": f"NFT ({tx})", "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
         return
-    if "грн" in tx or "ГРН" in tx:
+    if "грн" in tx or "ГРН" in tx: parts = tx.replace("—", "-").split("-", 1); p = int("".join(x for x in parts.pop() if x.isdigit())); ST.update({c: {"s": "u", "t": parts.pop(0).strip(), "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
