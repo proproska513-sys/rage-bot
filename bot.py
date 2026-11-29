@@ -6,7 +6,7 @@ TOKEN = os.environ.get("BOT_TOKEN", "")
 ADM, URL = "mandrusya", f"https:{S}{S}t.me{S}mandrusya"
 API = f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
 CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
-ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
+ST, ORD, MC, CFG = {}, {}, {"ts": 0, "tx": []}, {"adm": int(os.environ.get("ADMIN_ID", 0) or 0)}
 SESS = requests.Session()
 
 class H(BaseHTTPRequestHandler):
@@ -71,7 +71,7 @@ def get_price(link):
     return 0
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
@@ -82,7 +82,7 @@ def order(c, title, price, target):
     inv = r.get("result", {}) if isinstance(r, dict) and r.get("ok") else {}
     ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
     rows = [[{"text": "💳 ОПЛАТИТЬ ПЕРЕВОДОМ (КАРТА MONO)", "callback_data": f"card:{oid}", "style": "success"}]]
-    if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv["bot_invoice_url"]}])
+    if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url")}])
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>ОПЛАТА ЗАКАЗА</b>\n\n📦 Товар: <b>{title}</b>\n👤 Получатель: <code>{target}</code>\n💰 К оплате: <code>{price}.{kop}</code> <b>грн</b>\n\n⬇️ <i>Выбери способ оплаты ниже:</i>", {"inline_keyboard": rows})
 
@@ -90,31 +90,27 @@ def handle(u):
     if "callback_query" in u:
         cb = u.get("callback_query", {}); c = cb.get("message", {}).get("chat", {}).get("id"); d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
         if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
-        if d == "link_nft": ST[c] = {"s": "nl"}; send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
-        if d.startswith("card:"): o = ORD.get(d.split(":", 1)[1]); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o['kop']/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
+        if d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
+        if d.startswith("card:"): o = ORD.get(d.split(":", 1).pop()); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
+        if d.startswith("done:"):
+            o = ORD.get(d.split(":", 1).pop())
+            if o: send(c, "✅ <b>Отмечено как выдано!</b> Клиент уведомлён."); send(o.get("c"), f"🎉 <b>ВАШ ЗАКАЗ ВЫДАН!</b>\n📦 <b>{o.get('t')}</b> отправлен на <code>{o.get('u')}</code>.\nСпасибо за покупку!", M_KB)
+            return
         if d.startswith("chk:"):
-            o = ORD.get(d.split(":", 1)[1])
-            if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
+            oid = d.split(":", 1).pop(); o = ORD.get(oid)
+            if not o or o.get("done"): send(c, "✅ Заказ уже оплачен и в работе!", M_KB); return
             r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
             it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-            if (it and it[0].get("status") == "paid") or mono_paid(o["kop"], o["ts"]): o["done"] = True; send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 <b>{o['t']}</b> -> <code>{o['u']}</code>", M_KB)
+            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
+                o.update({"done": True}); send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (отправка 1–5 мин).", M_KB)
+                if CFG.get("adm"): send(CFG.get("adm"), f"🔔 <b>НОВЫЙ ОПЛАЧЕННЫЙ ЗАКАЗ!</b>\n\n📦 Товар: <b>{o.get('t')}</b>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n👤 Получатель: <code>{o.get('u')}</code>", {"inline_keyboard": [[{"text": "✅ ЗАКАЗ ВЫДАН", "callback_data": f"done:{oid}", "style": "success"}]]})
             else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
             return
-        if ":" in d: p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); post("sendMessage", {"chat_id": c, "text": emo}); ST[c] = {"s": "u", "t": k, "p": price}; send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
+        if ":" in d: pts = d.split(":", 1); p, k = pts.pop(0), pts.pop(); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); post("sendMessage", {"chat_id": c, "text": emo}); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
         return
     m = u.get("message")
     if not m: return
-    c = m["chat"]["id"]; tx = m.get("text", "").strip()
+    c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
+    if m.get("from", {}).get("username", "").lower() == ADM: CFG.update({"adm": c})
     if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
     if "Звёзды" in tx: send(c, "⭐️ <b>TELEGRAM STARS</b>", S_KB); return
-    if "Premium" in tx: send(c, "👑 <b>TELEGRAM PREMIUM</b>", P_KB); return
-    if "Подарки" in tx: send(c, "🎁 <b>ПОДАРКИ</b>", cat(GIFTS, "g")); return
-    if "мишки" in tx: send(c, "🧸 <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)); return
-    if "NFT" in tx: send(c, "🖼 <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)); return
-    if "Поддержка" in tx: send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL}]]}); return
-    if "—" in tx and "грн" in tx.lower(): a, b = tx.split("—", 1); p = int("".join(x for x in b if x.isdigit())); ST[c] = {"s": "u", "t": a.strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
-    if c in ST:
-        s = ST.pop(c)
-        if s.get("s") == "u": order(c, s["t"], s["p"], tx)
-        else:
-            p = get_price(tx)
