@@ -97,11 +97,7 @@ def handle(u):
             if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
             r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
             it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
-                if SPLIT_KEY:
-                    try: t, us = o.get("t", ""), o.get("u", "").lstrip("@"); q = int("".join(x for x in t if x.isdigit()) or 50); SESS.post(f"https:{S}{S}api.split.tg{S}v1{S}buy{S}{'premium' if 'МЕСЯЦ' in t or 'ГОД' in t else 'stars'}", json={"username": us, "months": q, "quantity": q}, headers={"Authorization": f"Bearer {SPLIT_KEY}"}, timeout=12)
-                    except Exception: pass
-                o.update({"done": True}); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
+            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)): o.update({"done": True}); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
             else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
             return
         if ":" in d: pts = d.split(":", 1); p, k = pts.pop(0), pts.pop(); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); post("sendMessage", {"chat_id": c, "text": emo}); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
@@ -115,3 +111,5 @@ def handle(u):
     if "Подарки" in tx: send(c, "🎁 <b>ПОДАРКИ</b>", cat(GIFTS, "g")); return
     if "мишки" in tx: send(c, "🧸 <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)); return
     if "NFT" in tx: send(c, "🖼 <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)); return
+    if "Поддержка" in tx: send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL}]]}); return
+    if "—" in tx and "грн" in tx.lower(): a, b = tx.split("—", 1); p = int("".join(x for x in b if x.isdigit())); ST[c] = {"s": "u", "t": a.strip(), "p": p}; send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
