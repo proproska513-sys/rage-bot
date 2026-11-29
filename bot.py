@@ -1,47 +1,30 @@
 import os, time, random, threading, requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-S = chr(47)
-TOKEN = os.environ.get("BOT_TOKEN", "")
-ADM, URL = "mandrusya", f"https:{S}{S}t.me{S}mandrusya"
-API = f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
-CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
-ST, ORD, MC, CFG = {}, {}, {"ts": 0, "tx": []}, {"adm": int(os.environ.get("ADMIN_ID", 0) or 0)}
+S, TOKEN, ADM = chr(47), os.environ.get("BOT_TOKEN", ""), "mandrusya"
+URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
+CPAY, MONO_PERS = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", "")
+ST, ORD, MC, CFG = {}, {}, {"ts": 0, "tx": []}, {"adm": 0}
 SESS = requests.Session()
-
-class H(BaseHTTPRequestHandler):
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
-    def log_message(self, *a): pass
 
 def post(m, d):
     try: return SESS.post(API + m, json=d, timeout=15).json()
     except Exception: return {}
 
-def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); off = 0
-    while True:
-        try:
-            r = post("getUpdates", {"offset": off, "timeout": 10})
-            if isinstance(r, dict) and r.get("ok"):
-                for u in r.get("result", []): off = u.get("update_id", 0) + 1; threading.Thread(target=handle, args=(u,), daemon=True).start()
-        except Exception: time.sleep(1)
+def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
+def pe(i, f): return f'<tg-emoji emoji-id="{i}">{f}</tg-emoji>'
+def bt(t, st, i): return {"text": t, "style": st, "icon_custom_emoji_id": i}
 
-threading.Thread(target=loop, daemon=False).start()
-threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=False).start()
+M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", "5447644880824181073"), bt("Telegram Premium", "success", "5372981976804366741")], [bt("Подарки", "primary", "5373032425667498601"), bt("Эксклюзивные мишки", "success", "5370838923828209944")], [bt("NFT-подарки", "success", "5424972470023104089"), bt("Поддержка", "danger", "5373174941095051646")]], "resize_keyboard": True}
+B_KB = {"keyboard": [[{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
+S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", "5447644880824181073"), bt("100 Stars — 76 грн", "primary", "5447644880824181073")], [bt("250 Stars — 190 грн", "success", "5424972470023104089"), bt("500 Stars — 380 грн", "success", "5424972470023104089")], [bt("1000 Stars — 760 грн", "success", "5372981976804366741")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
+P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", "5465665476971471368"), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", "5372981976804366741")], [bt("1 ГОД — 1430 ГРН", "success", "5424972470023104089")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
+TXT = f"{pe('5368324170671202286', '⚡️')} <b>RAGE STORE // DIGITAL MARKET</b>\nОплата 24/7 (Monobank + CryptoBot).\n\n{pe('5447644880824181073', '⭐️')} <b>Stars</b> • {pe('5372981976804366741', '👑')} <b>Premium</b> • {pe('5373032425667498601', '🎁')} <b>Подарки</b>\n{pe('5370838923828209944', '🧸')} <b>Мишки</b> • {pe('5424972470023104089', '🖼')} <b>NFT</b>\n\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел внизу</i> ⬇️"
 
 GIFTS = {"💝 Сердце (15⭐)": (12, "💝"), "🧸 Мишка (15⭐)": (12, "🧸"), "🌹 Роза (25⭐)": (20, "🌹"), "🎁 Коробка (25⭐)": (20, "🎁"), "🍾 Шампанское (50⭐)": (39, "🍾"), "🎂 Торт (50⭐)": (39, "🎂"), "🏆 Кубок (100⭐)": (78, "🏆"), "💎 Бриллиант (100⭐)": (78, "💎")}
 EX_BEARS = {"🧸 Toy Bear": (470, "🧸"), "💝 Valentine Bear": (210, "💝"), "🎅 Santa Bear": (240, "🎅"), "🌷 Spring Bear": (195, "🌷"), "🎃 Spooky Bear": (260, "🎃"), "🐰 Easter Bear": (220, "🐰")}
 NFTS = {"🐸 Plush Pepe": (1730, "🐸"), "🧢 Durov's Cap": (1190, "🧢"), "🍑 Precious Peach": (650, "🍑"), "🚬 Vintage Cigar": (360, "🚬"), "📅 Homemade Cake": (135, "🎂"), "🍭 Lol Pop": (120, "🍭"), "🎃 Scared Cat": (360, "🎃"), "🔮 Crystal Ball": (270, "🔮"), "⌚️ Swiss Watch": (515, "⌚️"), "💍 Diamond Ring": (335, "💍")}
 
-def pe(i, f): return f'<tg-emoji emoji-id="{i}">{f}</tg-emoji>'
-def bt(t, st, i): return {"text": t, "style": st, "icon_custom_emoji_id": i}
-M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", "5447644880824181073"), bt("Telegram Premium", "success", "5372981976804366741")], [bt("Подарки", "primary", "5373032425667498601"), bt("Эксклюзивные мишки", "success", "5370838923828209944")], [bt("NFT-подарки", "success", "5424972470023104089"), bt("Поддержка", "danger", "5373174941095051646")]], "resize_keyboard": True}
-B_KB = {"keyboard": [[{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
-S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", "5447644880824181073"), bt("100 Stars — 76 грн", "primary", "5447644880824181073")], [bt("250 Stars — 190 грн", "success", "5424972470023104089"), bt("500 Stars — 380 грн", "success", "5424972470023104089")], [bt("1000 Stars — 760 грн", "success", "5372981976804366741")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
-P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", "5465665476971471368"), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", "5372981976804366741")], [bt("1 ГОД — 1430 ГРН", "success", "5424972470023104089")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
-TXT = f"{pe('5368324170671202286', '⚡️')} <b>RAGE STORE // DIGITAL MARKET</b>\nАвтовыдача 24/7 (Monobank + CryptoBot).\n\n{pe('5447644880824181073', '⭐️')} <b>Stars</b> • {pe('5372981976804366741', '👑')} <b>Premium</b> • {pe('5373032425667498601', '🎁')} <b>Подарки</b>\n{pe('5370838923828209944', '🧸')} <b>Мишки</b> • {pe('5424972470023104089', '🖼')} <b>NFT</b>\n\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел внизу</i> ⬇️"
-
-def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
 def cpay(m, d):
     try: return SESS.post(f"https:{S}{S}pay.crypt.bot{S}api{S}{m}", json=d, headers={"Crypto-Pay-API-Token": CPAY}, timeout=12).json() if CPAY else {}
     except Exception: return {}
@@ -82,7 +65,7 @@ def order(c, title, price, target):
     inv = r.get("result", {}) if isinstance(r, dict) and r.get("ok") else {}
     ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
     rows = [[{"text": "💳 ОПЛАТИТЬ ПЕРЕВОДОМ (КАРТА MONO)", "callback_data": f"card:{oid}", "style": "success"}]]
-    if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url")}])
+    if inv.get("bot_invoice_url"): rows.append([{"text": "⚡️ ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv["bot_invoice_url"]}])
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>ОПЛАТА ЗАКАЗА</b>\n\n📦 Товар: <b>{title}</b>\n👤 Получатель: <code>{target}</code>\n💰 К оплате: <code>{price}.{kop}</code> <b>грн</b>\n\n⬇️ <i>Выбери способ оплаты ниже:</i>", {"inline_keyboard": rows})
 
@@ -114,3 +97,11 @@ def handle(u):
     if m.get("from", {}).get("username", "").lower() == ADM: CFG.update({"adm": c})
     if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
     if "Звёзды" in tx: send(c, "⭐️ <b>TELEGRAM STARS</b>", S_KB); return
+    if "Premium" in tx: send(c, "👑 <b>TELEGRAM PREMIUM</b>", P_KB); return
+    if "Подарки" in tx: send(c, "🎁 <b>ПОДАРКИ</b>", cat(GIFTS, "g")); return
+    if "мишки" in tx: send(c, "🧸 <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)); return
+    if "NFT" in tx: send(c, "🖼 <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)); return
+    if "Поддержка" in tx: send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL}]]}); return
+    if "—" in tx and "грн" in tx.lower(): parts = tx.split("—", 1); p = int("".join(x for x in parts.pop() if x.isdigit())); ST.update({c: {"s": "u", "t": parts.pop(0).strip(), "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
+    if c in ST:
+        s = ST.pop(c)
