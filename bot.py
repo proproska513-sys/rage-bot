@@ -96,6 +96,15 @@ def order(c, title, price, target):
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>АВТООПЛАТА MONO / CRYPTO</b>\n\nПереведи <b>ТОЧНУЮ СУММУ</b>:\n💰 <code>{price}.{kop}</code> <b>грн</b>\n💳 Карта Mono: <code>4874 0700 2382 7379</code>\n\n⚠️ <i>Переведи ровно с копейками и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>", {"inline_keyboard": rows})
 
+def check_pay(c, oid):
+    o = ORD.get(oid)
+    if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
+    r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else None
+    it = r.get("result", {}).get("items", []) if r and r.get("ok") else []
+    if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
+        auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
+    else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
+
 def handle(u):
     m = u.get("message")
     if m:
@@ -109,10 +118,4 @@ def handle(u):
             elif stp == "nl": p = get_price(tx); ST.update({c: {"s": "u", "t": f"NFT ({tx})", "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
             return
         if "грн" in tx or "ГРН" in tx: parts = tx.replace("—", "-").split("-", 1); p = int("".join(x for x in parts.pop() if x.isdigit())); ST.update({c: {"s": "u", "t": parts.pop(0).strip(), "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
-
     if "callback_query" in u:
-        cb = u.get("callback_query", {}); c = cb.get("message", {}).get("chat", {}).get("id"); d = cb.get("data", "")
-        post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
-        if d == "main": ST.pop(c, None); send(c, TXT, M_KB)
-        elif d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или лимитированного мишку:", B_KB)
-        elif d.startswith("b:") or d.startswith("g:") or d.startswith("n:"):
