@@ -1,4 +1,4 @@
-import os, time, random, threading, requests
+\import os, time, random, threading, requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 S = chr(47)
@@ -96,26 +96,24 @@ def order(c, title, price, target):
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>АВТООПЛАТА MONO / CRYPTO</b>\n\nПереведи <b>ТОЧНУЮ СУММУ</b>:\n💰 <code>{price}.{kop}</code> <b>грн</b>\n💳 Карта Mono: <code>4874 0700 2382 7379</code>\n\n⚠️ <i>Переведи ровно с копейками и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>", {"inline_keyboard": rows})
 
-def check_pay(c, oid):
-    o = ORD.get(oid)
-    if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
-    r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else None
-    it = r.get("result", {}).get("items", []) if r and r.get("ok") else []
-    if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
-        auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
-    else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
+def on_cb(cb):
+    c = cb.get("message", {}).get("chat", {}).get("id"); d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
+    if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
+    if d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
+    if d.startswith("chk:"):
+        _, oid = d.split(":", 1); o = ORD.get(oid)
+        if not o or o.get("done"): send(c, "✅ Заказ уже выдан!", M_KB); return
+        r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else None
+        it = r.get("result", {}).get("items", []) if r and r.get("ok") else []
+        if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)): auto_send(o); stk(c, "🎉"); send(c, f"🎉 <b>ОПЛАТА ПОДТВЕРЖДЕНА! ВЫДАНО АВТОМАТОМ</b>\n📦 <b>{o.get('t')}</b> -> <code>{o.get('u')}</code>", M_KB)
+        else: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
+        return
+    p, k = d.split(":", 1); src = EX_BEARS if p == "b" else (GIFTS if p == "g" else NFTS); price, emo = src.get(k, (12, "🎁")); stk(c, emo); ST.update({c: {"s": "u", "t": k, "p": price}}); send(c, f"💰 <b>{price} грн</b>\nВведи <b>@username</b>:", B_KB)
 
 def handle(u):
+    if "callback_query" in u: on_cb(u.get("callback_query", {})); return
     m = u.get("message")
-    if m:
-        c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
-        if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
-        act = {"ТГ Звёзды": (f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB), "Telegram Premium": (f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB), "Подарки": (f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g")), "Эксклюзивные мишки": (f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)), "NFT-подарки": (f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)), "Поддержка": (f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL, "style": "danger"}]]})}.get(tx)
-        if act: ST.pop(c, None); t, k = act; send(c, t, k); return
-        if c in ST:
-            s = ST.get(c, {}); stp = s.get("s")
-            if stp == "u": ST.pop(c, None); order(c, s.get("t"), s.get("p"), tx)
-            elif stp == "nl": p = get_price(tx); ST.update({c: {"s": "u", "t": f"NFT ({tx})", "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
-            return
-        if "грн" in tx or "ГРН" in tx: parts = tx.replace("—", "-").split("-", 1); p = int("".join(x for x in parts.pop() if x.isdigit())); ST.update({c: {"s": "u", "t": parts.pop(0).strip(), "p": p}}); send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB); return
-    if "callback_query" in u:
+    if not m: return
+    c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
+    if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
+    act = {"ТГ Звёзды": (f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB), "Telegram Premium": (f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB), "Подарки": (f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g")), "Эксклюзивные мишки": (f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)), "NFT-подарки": (f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)), "Поддержка": (f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL, "style": "danger"}]]})}.get(tx)
