@@ -126,6 +126,8 @@ def handle(u):
         elif stp == "nl":
             p = get_price(tx); ST.update({c: {"s": "u", "t": f"NFT ({tx})", "p": p}})
             send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
-    elif "Звёзды" in tx: send(c, f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB)
-    elif "Premium" in tx: send(c, f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB)
-    elif tx == "Мишки": send(c, f"{pe(E_BEAR, '🧸')} <b>МИШКИ</b>", cat(BEARS, "b"))
+    elif "грн" in tx or "ГРН" in tx:
+        parts = tx.replace("—", "-").split("-", 1)
+        p = int("".join(x for x in parts.pop() if x.isdigit()))
+        ST.update({c: {"s": "u", "t": parts.pop(0).strip(), "p": p}})
+        send(c, f"💰 <b>{p} грн</b>\nВведи <b>@username</b>:", B_KB)
