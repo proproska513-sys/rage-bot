@@ -9,27 +9,12 @@ CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PE
 ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
 SESS = requests.Session()
 
-class H(BaseHTTPRequestHandler):
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
-    def log_message(self, *a): pass
-
 def post(m, d):
     try: return SESS.post(API + m, json=d, timeout=15).json()
     except Exception: return {}
 
-def loop():
-    print("ME:", post("getMe", {}), flush=True)
-    post("deleteWebhook", {"drop_pending_updates": True})
-    off = 0
-    while True:
-        try:
-            r = post("getUpdates", {"offset": off, "timeout": 10})
-            if isinstance(r, dict) and r.get("ok"):
-                for u in r.get("result", []): off = u.get("update_id", 0) + 1; threading.Thread(target=handle, args=(u,), daemon=True).start()
-        except Exception: time.sleep(1)
-
-threading.Thread(target=loop, daemon=False).start()
-threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=False).start()
+def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
+def stk(c, e): post("sendMessage", {"chat_id": c, "text": e})
 
 GIFTS = {"💝 Сердце (15⭐)": (12, "💝"), "🧸 Плюшевый мишка (15⭐)": (12, "🧸"), "🌹 Роза (25⭐)": (20, "🌹"), "🎁 Коробка (25⭐)": (20, "🎁"), "🍾 Шампанское (50⭐)": (39, "🍾"), "🎂 Торт (50⭐)": (39, "🎂"), "💐 Букет (50⭐)": (39, "💐"), "🚀 Ракета (50⭐)": (39, "🚀"), "🏆 Кубок (100⭐)": (78, "🏆"), "💍 Кольцо (100⭐)": (78, "💍"), "💎 Бриллиант (100⭐)": (78, "💎")}
 EX_BEARS = {"🧸 Toy Bear (Лимитка)": (470, "🧸"), "💝 Valentine Bear (14 фев)": (210, "💝"), "🎅 Santa Bear (Новый год)": (240, "🎅"), "🌷 Spring Bear (8 марта)": (195, "🌷"), "🎃 Spooky Bear (Хэллоуин)": (260, "🎃"), "🐰 Easter Bear (Пасха)": (220, "🐰")}
@@ -44,9 +29,6 @@ B_KB = {"keyboard": [[{"text": "⬅️ В главное меню 🏠", "style"
 S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", E_STAR), bt("100 Stars — 76 грн", "primary", E_STAR)], [bt("250 Stars — 190 грн", "success", E_FIRE), bt("500 Stars — 380 грн", "success", E_FIRE)], [bt("1000 Stars — 760 грн", "success", E_CROWN)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", E_GEM), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", E_CROWN)], [bt("1 ГОД — 1430 ГРН", "success", E_FIRE)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 TXT = f"{pe(E_BOLT, '⚡️')} <b>RAGE STORE // DIGITAL MARKET</b>\nАвтовыдача 24/7 (Monobank + CryptoBot).\n\n{pe(E_STAR, '⭐️')} <b>Telegram Stars</b> • {pe(E_CROWN, '👑')} <b>Premium</b>\n{pe(E_GIFT, '🎁')} <b>Подарки</b> • {pe(E_BEAR, '🧸')} <b>Эксклюзивные мишки</b> • {pe(E_FIRE, '🖼')} <b>NFT</b>\n\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел в меню внизу</i> ⬇️"
-
-def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
-def stk(c, e): post("sendMessage", {"chat_id": c, "text": e})
 
 def get_price(link):
     low = link.lower().strip()
@@ -86,7 +68,7 @@ def auto_send(o):
     o.update({"done": True})
 
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {v[0]} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
+    rows = [[{"text": f"{k} — {v} грн", "callback_data": f"{p}:{k}", "style": "success"}] for k, v in d.items()]
     if nft: rows.append([{"text": "🔗 Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
@@ -120,4 +102,10 @@ def handle(u):
     m = u.get("message")
     if not m: return
     c = m.get("chat", {}).get("id"); tx = m.get("text", "").strip()
-
+    if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
+    if tx == "ТГ Звёзды": send(c, f"{pe(E_STAR, '⭐️')} <b>TELEGRAM STARS</b>", S_KB); return
+    if tx == "Telegram Premium": send(c, f"{pe(E_CROWN, '👑')} <b>TELEGRAM PREMIUM</b>", P_KB); return
+    if tx == "Подарки": send(c, f"{pe(E_GIFT, '🎁')} <b>ПОДАРКИ</b>", cat(GIFTS, "g")); return
+    if tx == "Эксклюзивные мишки": send(c, f"{pe(E_BEAR, '🧸')} <b>ЭКСКЛЮЗИВНЫЕ МИШКИ</b>", cat(EX_BEARS, "b", True)); return
+    if tx == "NFT-подарки": send(c, f"{pe(E_FIRE, '🖼')} <b>NFT-ПОДАРКИ</b>", cat(NFTS, "n", True)); return
+    if tx == "Поддержка": send(c, f"🆘 @{ADM}", {"inline_keyboard": [[{"text": f"🆘 НАПИСАТЬ (@{ADM})", "url": URL}]]}); return
