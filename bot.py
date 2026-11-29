@@ -7,23 +7,24 @@ ADM = "".join(["m", "a", "n", "d", "r", "u", "s", "y", "a"])
 URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
 CPAY, MONO_PERS, SPLIT_KEY = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", ""), os.environ.get("SPLIT_KEY", "")
 ST, ORD, MC = {}, {}, {"ts": 0, "tx": []}
+SESS = requests.Session()
 
 class H(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
     def log_message(self, *a): pass
 
 def post(m, d):
-    try: return requests.post(API + m, json=d, timeout=25).json()
-    except Exception: time.sleep(2); return None
+    try: return SESS.post(API + m, json=d, timeout=15).json()
+    except Exception: return None
 
 def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE 24/7 ONLINE!", flush=True); off = 0
+    post("deleteWebhook", {"drop_pending_updates": True}); print("RAGE STORE FAST 24/7!", flush=True); off = 0
     while True:
         try:
-            r = post("getUpdates", {"offset": off, "timeout": 20})
+            r = post("getUpdates", {"offset": off, "timeout": 10})
             if r and r.get("ok"):
-                for u in r.get("result", []): off = u.get("update_id", 0) + 1; handle(u)
-        except Exception: time.sleep(3)
+                for u in r.get("result", []): off = u.get("update_id", 0) + 1; threading.Thread(target=handle, args=(u,), daemon=True).start()
+        except Exception: time.sleep(1)
 
 threading.Thread(target=loop, daemon=False).start()
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=False).start()
@@ -49,7 +50,7 @@ def get_price(link):
     slug = link.rstrip(S).split(S).pop().lower(); col = slug.split("-").pop(0)
     for u in (f"https:{S}{S}fragment.com{S}gift{S}{slug}", f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale"):
         try:
-            html = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
+            html = SESS.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
             for p in html.split('icon-ton">'):
                 if 'tm-value">' in p:
                     raw = p.split('tm-value">', 1).pop().split("<", 1).pop(0).replace(",", "").strip()
@@ -59,7 +60,7 @@ def get_price(link):
 
 def cpay(m, d):
     if not CPAY: return None
-    try: return requests.post(f"https:{S}{S}pay.crypt.bot{S}api{S}{m}", json=d, headers={"Crypto-Pay-API-Token": CPAY}, timeout=20).json()
+    try: return SESS.post(f"https:{S}{S}pay.crypt.bot{S}api{S}{m}", json=d, headers={"Crypto-Pay-API-Token": CPAY}, timeout=12).json()
     except Exception: return None
 
 def mono_paid(kop, ts):
@@ -67,7 +68,7 @@ def mono_paid(kop, ts):
     now = int(time.time())
     if now - MC.get("ts", 0) >= 62:
         try:
-            r = requests.get(f"https:{S}{S}api.monobank.ua{S}personal{S}statement{S}0{S}{now - 1800}", headers={"X-Token": MONO_PERS}, timeout=15).json()
+            r = SESS.get(f"https:{S}{S}api.monobank.ua{S}personal{S}statement{S}0{S}{now - 1800}", headers={"X-Token": MONO_PERS}, timeout=10).json()
             if isinstance(r, list): MC.update({"ts": now, "tx": r})
         except Exception: pass
     return any(x.get("amount") == kop and x.get("time", 0) >= ts - 60 for x in MC.get("tx", []))
@@ -76,7 +77,7 @@ def auto_send(o):
     if SPLIT_KEY:
         try:
             t, u = o.get("t", ""), o.get("u", "").lstrip("@"); d = "".join(c for c in t if c.isdigit()); q = int(d) if d else 50
-            requests.post(f"https:{S}{S}api.split.tg{S}v1{S}buy{S}{'premium' if 'МЕСЯЦ' in t or 'ГОД' in t else 'stars'}", json={"username": u, "months": q, "quantity": q}, headers={"Authorization": f"Bearer {SPLIT_KEY}"}, timeout=15)
+            SESS.post(f"https:{S}{S}api.split.tg{S}v1{S}buy{S}{'premium' if 'МЕСЯЦ' in t or 'ГОД' in t else 'stars'}", json={"username": u, "months": q, "quantity": q}, headers={"Authorization": f"Bearer {SPLIT_KEY}"}, timeout=12)
         except Exception: pass
     o.update({"done": True})
 
