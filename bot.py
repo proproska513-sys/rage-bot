@@ -102,4 +102,4 @@ def check_pay(c, oid):
     r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
     it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
     if not ((next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0))): send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова)."); return
-    o.update({"done": True}); send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (отправка 1–5 мин).", M_KB)
+    o.update({"done": True}); send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (1-5 m.).", M_KB)
