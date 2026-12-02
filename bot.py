@@ -24,7 +24,7 @@ threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT"
 def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
 def bt(t, st, i=None): return {"text": t, "style": st, **({"icon_custom_emoji_id": i} if i else {})}
 BAG = "5249495100039390600"
-M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", "5447644880824181073"), bt("Telegram Premium", "success", "5372981976804366741")], [bt("Подарки", "primary", "5373032425667498601"), bt("Эксклюзивные мишки", "success", "5370838923828209944")], [bt("NFT-подарки", "success", "5424972470023104089"), bt("Поддержка", "danger", "5373174941095051646")]], "resize_keyboard": True}
+M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", "5447644880824181073"), bt("Telegram Premium", "success", "5372981976804366741")], [bt("Подарки", "primary", "5280615440928758599"), bt("Эксклюзивные мишки", "success", "5393388014967735297")], [bt("NFT-подарки", "success", "5424972470023104089"), bt("Поддержка", "danger", "5193180261948339126")]], "resize_keyboard": True}
 B_KB = {"keyboard": [[{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", BAG), bt("100 Stars — 76 грн", "primary", BAG)], [bt("250 Stars — 190 грн", "success", BAG), bt("500 Stars — 380 грн", "success", BAG)], [bt("1000 Stars — 760 грн", "success", BAG)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", "5465665476971471368"), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", "5372981976804366741")], [bt("1 ГОД — 1430 ГРН", "success", "5424972470023104089")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
@@ -95,8 +95,6 @@ def check_pay(c, oid):
     o["done"] = True; send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 <b>{o['t']}</b> для <code>{o['u']}</code> в работе.", M_KB)
     if CFG["adm"]: send(CFG["adm"], f"🔔 <b>НОВЫЙ ЗАКАЗ!</b>\n📦 <b>{o['t']}</b> | <code>{o['kop']/100:.2f}</code> грн | <code>{o['u']}</code>", {"inline_keyboard": [[{"text": "✅ ВЫДАНО", "callback_data": f"done:{oid}", "style": "success"}]]})
 def handle(u):
-    m = u.get("message")
-    if m:
-        c = m["chat"]["id"]; tx = m.get("text", "").strip()
-        if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
-        if "Звёзды" in tx: send(c, "⭐️ <b>TELEGRAM STARS</b>", S_KB); return
+    if "callback_query" in u:
+        cb = u["callback_query"]; c = cb["message"]["chat"]["id"]; d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb["id"]})
+        if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
