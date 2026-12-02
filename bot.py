@@ -35,43 +35,33 @@ NFTS = {"Plush Pepe": ("plushpepe", 95000, "🐸", "5454303841069588441"), "Duro
 def ton_uah():
     now = int(time.time())
     if now - PC.get("ts", 0) > 300:
-        try:
-            r = SESS.get("https://coingecko.com", timeout=5).json()
-            v = r.get("the-open-network", {}).get("uah")
-            if v: PC.update({"ts": now, "rate": float(v)})
+        try: PC.update({"ts": now, "rate": float(SESS.get("https://coingecko.com", timeout=5).json()["the-open-network"]["uah"])})
         except Exception: pass
     return PC.get("rate", 52.0)
 def frag_floor(col, fb):
     now = int(time.time()); c = PC.get(col)
     if c and now - c[0] < 300: return c[1]
     try:
-        html = SESS.get(f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale", headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
-        for p in html.split('icon-ton">'):
+        for p in SESS.get(f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale", headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text.split('icon-ton">'):
             if 'tm-value">' in p:
-                raw = p.split('tm-value">', 1).pop().split("<", 1).pop(0).replace(",", "").strip()
-                if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 50000:
-                    pr = round(float(raw) * ton_uah()) + 20; PC[col] = (now, pr); return pr
+                raw = p.split('tm-value">', 1)[1].split("<", 1)[0].replace(",", "").strip()
+                if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 50000: pr = round(float(raw) * ton_uah()) + 20; PC[col] = (now, pr); return pr
     except Exception: pass
     return fb
 def get_price(link):
     low = link.lower().strip()
-    if ("t.me/nft/" not in low and "://fragment.com" not in low) or "-" not in low.rstrip(S).split(S).pop(): return 0
-    slug = low.rstrip(S).split(S).pop(); col = slug.split("-", 1).pop(0)
+    if ("t.me/nft/" not in low and "://fragment.com" not in low) or "-" not in low.rstrip(S).split(S)[-1]: return 0
+    slug = low.rstrip(S).split(S)[-1]; col = slug.split("-", 1)[0]
     for u in (f"https:{S}{S}fragment.com{S}gift{S}{slug}", f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale"):
         try:
-            html = SESS.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
-            for p in html.split('icon-ton">'):
+            for p in SESS.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text.split('icon-ton">'):
                 if 'tm-value">' in p:
-                    raw = p.split('tm-value">', 1).pop().split("<", 1).pop(0).replace(",", "").strip()
+                    raw = p.split('tm-value">', 1)[1].split("<", 1)[0].replace(",", "").strip()
                     if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 50000: return round(float(raw) * ton_uah()) + 20
         except Exception: pass
     return 0
 def cat(d, p, nft=False):
-    rows = []
-    for k, v in d.items():
-        pr = frag_floor(v[0], v[1]) if nft else v[0]
-        ico = list(v).pop()
-        rows.append([{"text": f"{k} — {pr} грн", "callback_data": f"{p}:{k}", "style": "success", **({"icon_custom_emoji_id": ico} if ico else {})}])
+    rows = [[{"text": f"{k} — {frag_floor(v[0], v[1]) if nft else v[0]} грн", "callback_data": f"{p}:{k}", "style": "success", **({"icon_custom_emoji_id": v[-1]} if v[-1] else {})}] for k, v in d.items()]
     if nft: rows.append([{"text": "Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary", "icon_custom_emoji_id": "5244571401070865140"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
@@ -91,9 +81,9 @@ def order(c, title, price, target):
     now = int(time.time()); oid = f"{c}_{now}"; kop = random.randint(11, 89)
     r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / 45.6, 2)), "description": f"{title} -> {target}"})
     inv = r.get("result", {}) if isinstance(r, dict) and r.get("ok") else {}
-    ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
+    ORD[oid] = {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}
     rows = [[{"text": "ОПЛАТИТЬ ПЕРЕВОДОМ (КАРТА MONO)", "callback_data": f"card:{oid}", "style": "success", "icon_custom_emoji_id": "4965219701572503640"}]]
-    if inv.get("bot_invoice_url"): rows.append([{"text": "ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url"), "icon_custom_emoji_id": "5244571401070865140"}])
+    if inv.get("bot_invoice_url"): rows.append([{"text": "ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv["bot_invoice_url"], "icon_custom_emoji_id": "5244571401070865140"}])
     rows.extend([[{"text": "ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary", "icon_custom_emoji_id": BAG}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>ОПЛАТА ЗАКАЗА</b>\n\n📦 Товар: <b>{title}</b>\n👤 Получатель: <code>{target}</code>\n💰 К оплате: <code>{price}.{kop}</code> <b>грн</b>\n\n⬇️ <i>Выбери способ оплаты ниже:</i>", {"inline_keyboard": rows})
 def check_pay(c, oid):
@@ -101,5 +91,10 @@ def check_pay(c, oid):
     if not o or o.get("done"): send(c, "✅ Заказ уже оплачен и в работе!", M_KB); return
     r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
     it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-    if not ((next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0))): send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова)."); return
-    o.update({"done": True}); send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (1-5 m.).", M_KB)
+    if not ((it and it[0].get("status") == "paid") or mono_paid(o["kop"], o["ts"])): send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова)."); return
+    o["done"] = True; send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o['t']}</b> для <code>{o['u']}</code> принят в работу.", M_KB)
+    if CFG["adm"]: send(CFG["adm"], f"🔔 <b>НОВЫЙ ЗАКАЗ!</b>\n📦 <b>{o['t']}</b> | <code>{o['kop']/100:.2f}</code> грн | <code>{o['u']}</code>", {"inline_keyboard": [[{"text": "✅ ВЫДАНО", "callback_data": f"done:{oid}", "style": "success"}]]})
+def handle(u):
+    m = u.get("message")
+    if m:
+        c = m["chat"]["id"]; tx = m.get("text", "").strip()
