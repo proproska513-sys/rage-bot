@@ -16,6 +16,7 @@ def post(m, d):
     except Exception: return {}
 
 def loop():
+    print("ME:", post("getMe", {}), flush=True)
     post("deleteWebhook", {"drop_pending_updates": True}); off = 0
     while True:
         try:
