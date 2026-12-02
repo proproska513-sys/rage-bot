@@ -88,13 +88,15 @@ def order(c, title, price, target):
     send(c, f"💳 <b>ОПЛАТА ЗАКАЗА</b>\n\n📦 Товар: <b>{title}</b>\n👤 Получатель: <code>{target}</code>\n💰 К оплате: <code>{price}.{kop}</code> <b>грн</b>\n\n⬇️ <i>Выбери способ оплаты ниже:</i>", {"inline_keyboard": rows})
 def check_pay(c, oid):
     o = ORD.get(oid)
-    if not o or o.get("done"): send(c, "✅ Заказ уже оплачен и в работе!", M_KB); return
+    if not o or o.get("done"): send(c, "✅ Заказ уже оплачен!", M_KB); return
     r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
     it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-    if not ((it and it[0].get("status") == "paid") or mono_paid(o["kop"], o["ts"])): send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова)."); return
-    o["done"] = True; send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o['t']}</b> для <code>{o['u']}</code> принят в работу.", M_KB)
+    if not ((it and it[0].get("status") == "paid") or mono_paid(o["kop"], o["ts"])): send(c, "⏳ Платёж ещё не поступил."); return
+    o["done"] = True; send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 <b>{o['t']}</b> для <code>{o['u']}</code> в работе.", M_KB)
     if CFG["adm"]: send(CFG["adm"], f"🔔 <b>НОВЫЙ ЗАКАЗ!</b>\n📦 <b>{o['t']}</b> | <code>{o['kop']/100:.2f}</code> грн | <code>{o['u']}</code>", {"inline_keyboard": [[{"text": "✅ ВЫДАНО", "callback_data": f"done:{oid}", "style": "success"}]]})
 def handle(u):
     m = u.get("message")
     if m:
         c = m["chat"]["id"]; tx = m.get("text", "").strip()
+        if tx.startswith("/start") or "главное меню" in tx: ST.pop(c, None); send(c, TXT, M_KB); return
+        if "Звёзды" in tx: send(c, "⭐️ <b>TELEGRAM STARS</b>", S_KB); return
