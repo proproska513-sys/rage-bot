@@ -22,16 +22,16 @@ def loop():
 threading.Thread(target=loop, daemon=False).start()
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=False).start()
 def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
-def bt(t, st, i): return {"text": t, "style": st, "icon_custom_emoji_id": i}
+def bt(t, st, i=None): return {"text": t, "style": st, **({"icon_custom_emoji_id": i} if i else {})}
 BAG = "5249495100039390600"
 M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", BAG), bt("Telegram Premium", "success", "5411173242612249646")], [bt("Подарки", "primary", "5280615440928758599"), bt("Эксклюзивные мишки", "success", "5393388014967735297")], [bt("NFT-подарки", "success", "5454303841069588441"), bt("Поддержка", "danger", "5193180261948339126")]], "resize_keyboard": True}
 B_KB = {"keyboard": [[{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 S_KB = {"keyboard": [[bt("50 Stars — 38 грн", "primary", BAG), bt("100 Stars — 76 грн", "primary", BAG)], [bt("250 Stars — 190 грн", "success", BAG), bt("500 Stars — 380 грн", "success", BAG)], [bt("1000 Stars — 760 грн", "success", BAG)], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 P_KB = {"keyboard": [[bt("3 МЕСЯЦА — 590 ГРН", "primary", "5411173242612249646"), bt("6 МЕСЯЦЕВ — 790 ГРН", "success", "5406620426954616904")], [bt("1 ГОД — 1430 ГРН", "success", "5454303841069588441")], [{"text": "⬅️ В главное меню 🏠", "style": "danger"}]], "resize_keyboard": True}
 TXT = f'<tg-emoji emoji-id="5411173242612249646">⚡️</tg-emoji> <b>RAGE STORE // DIGITAL MARKET</b>\nОплата 24/7 (Monobank + CryptoBot).\n\n⭐️ <b>Stars</b> • 👑 <b>Premium</b> • 🎁 <b>Подарки</b> • 🧸 <b>Мишки</b> • 🖼 <b>NFT</b>\n🆘 Админ: @{ADM}\n⬇️ <i>Выбери раздел внизу</i> ⬇️'
-GIFTS = {"Сердце (15⭐)": (12, "💝", "5850500039956239502"), "Мишка (15⭐)": (12, "🧸", "5280598054901145762"), "Роза (25⭐)": (20, "🌹", "5940406697737589990"), "Коробка (25⭐)": (20, "🎁", "5280615440928758599"), "Шампанское (50⭐)": (39, "🍾", "5454353658395252504"), "Торт (50⭐)": (39, "🎂", "5280659198055572187"), "Кубок (100⭐)": (78, "🏆", "5406620426954616904"), "Бриллиант (100⭐)": (78, "💎", "5411173242612249646")}
-EX_BEARS = {"Toy Bear": ("toybear", 520, "🧸", "5393388014967735297"), "Valentine Bear": ("valentinebear", 240, "💝", "5193180261948339126"), "Santa Bear": ("santabear", 270, "🎅", "5294131179023262816"), "Spring Bear": ("springbear", 220, "🌷", "5294131179023262816"), "Spooky Bear": ("spookybear", 290, "🎃", "5165638766982858147"), "Easter Bear": ("easterbear", 245, "🐰", "5294131179023262816")}
-NFTS = {"Plush Pepe": ("plushpepe", 95000, "🐸", "5454303841069588441"), "Durov's Cap": ("durovscap", 22000, "🧢", "5166159334199002346"), "Precious Peach": ("preciouspeach", 9500, "🍑", "5456584112221479756"), "Swiss Watch": ("swisswatch", 1450, "⌚️", "5165971652718101430"), "Vintage Cigar": ("vintagecigar", 980, "🚬", "5456554077515178737"), "Scared Cat": ("scaredcat", 1250, "🎃", "5165820761927058726"), "Diamond Ring": ("diamondring", 790, "💍", "5402100905883488232"), "Crystal Ball": ("crystalball", 540, "🔮", "5271810272640643747"), "Top Hat": ("tophat", 420, "🎩", "5323337128434755671"), "Berry Box": ("berrybox", 310, "🍸", "5285492664056182813"), "Evil Eye": ("evileye", 260, "🧿", "5453916903170924606"), "Spiced Wine": ("spicedwine", 230, "🍷", "5429410184852171155"), "Homemade Cake": ("homemadecake", 190, "🎂", "5280659198055572187"), "Candy Cane": ("candycane", 175, "🍬", "5235717240090815819"), "Lol Pop": ("lolpop", 160, "🍭", "5262504019108066632")}
+GIFTS = {"Сердце (15⭐)": (12, "💝", "5193180261948339126"), "Мишка (15⭐)": (12, "🧸", "5280598054901145762"), "Роза (25⭐)": (20, "🌹", "5940406697737589990"), "Коробка (25⭐)": (20, "🎁", "5280615440928758599"), "🍾 Шампанское (50⭐)": (39, "🍾", ""), "Торт (50⭐)": (39, "🎂", "5280659198055572187"), "Кубок (100⭐)": (78, "🏆", "5406620426954616904"), "Бриллиант (100⭐)": (78, "💎", "5411173242612249646")}
+EX_BEARS = {"Toy Bear": ("toybear", 520, "🧸", "5393388014967735297"), "Valentine Bear": ("valentinebear", 240, "💝", "5850500039956239502"), "🎅 Santa Bear": ("santabear", 270, "🎅", ""), "🌷 Spring Bear": ("springbear", 220, "🌷", ""), "🎃 Spooky Bear": ("spookybear", 290, "🎃", ""), "🐰 Easter Bear": ("easterbear", 245, "🐰", "")}
+NFTS = {"Plush Pepe": ("plushpepe", 95000, "🐸", "5454303841069588441"), "Durov's Cap": ("durovscap", 22000, "🧢", "5166159334199002346"), "Precious Peach": ("preciouspeach", 9500, "🍑", "5456584112221479756"), "⌚️ Swiss Watch": ("swisswatch", 1450, "⌚️", ""), "Vintage Cigar": ("vintagecigar", 980, "🚬", "5456554077515178737"), "Scared Cat": ("scaredcat", 1250, "🎃", "5165820761927058726"), "Diamond Ring": ("diamondring", 790, "💍", "5402100905883488232"), "Crystal Ball": ("crystalball", 540, "🔮", "5271810272640643747"), "Top Hat": ("tophat", 420, "🎩", "5323337128434755671"), "Berry Box": ("berrybox", 310, "🍸", "5285492664056182813"), "Evil Eye": ("evileye", 260, "🧿", "5453916903170924606"), "Spiced Wine": ("spicedwine", 230, "🍷", "5429410184852171155"), "Homemade Cake": ("homemadecake", 190, "🎂", "5280659198055572187"), "🍬 Candy Cane": ("candycane", 175, "🍬", ""), "Lol Pop": ("lolpop", 160, "🍭", "5262504019108066632")}
 def ton_uah():
     now = int(time.time())
     if now - PC.get("ts", 0) > 300:
@@ -67,7 +67,11 @@ def get_price(link):
         except Exception: pass
     return 0
 def cat(d, p, nft=False):
-    rows = [[{"text": f"{k} — {frag_floor(v[0], v[1]) if nft else v[0]} грн", "callback_data": f"{p}:{k}", "style": "success", "icon_custom_emoji_id": list(v).pop()}] for k, v in d.items()]
+    rows = []
+    for k, v in d.items():
+        pr = frag_floor(v[0], v[1]) if nft else v[0]
+        ico = list(v).pop()
+        rows.append([{"text": f"{k} — {pr} грн", "callback_data": f"{p}:{k}", "style": "success", **({"icon_custom_emoji_id": ico} if ico else {})}])
     if nft: rows.append([{"text": "Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary", "icon_custom_emoji_id": "5244571401070865140"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
