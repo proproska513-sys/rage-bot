@@ -95,4 +95,7 @@ def check_pay(c, oid):
     o["done"] = True; send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 <b>{o.get('t')}</b> для <code>{o.get('u')}</code> в работе.", M_KB)
     if CFG.get("adm"): send(CFG.get("adm"), f"🔔 <b>НОВЫЙ ЗАКАЗ!</b>\n📦 <b>{o.get('t')}</b> | <code>{o.get('kop', 0)/100:.2f}</code> грн | <code>{o.get('u')}</code>", {"inline_keyboard": [[{"text": "✅ ВЫДАНО", "callback_data": f"done:{oid}", "style": "success"}]]})
 def handle(u):
-    if "callback_query" in u:
+    cb = u.get("callback_query")
+    if cb:
+        c = cb["message"]["chat"]["id"]; d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb["id"]})
+        if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
