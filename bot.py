@@ -85,6 +85,16 @@ def order(c, title, price, target):
     rows.extend([[{"text": "🔄 ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary"}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>ОПЛАТА ЗАКАЗА</b>\n\n📦 Товар: <b>{title}</b>\n👤 Получатель: <code>{target}</code>\n💰 К оплате: <code>{price}.{kop}</code> <b>грн</b>\n\n⬇️ <i>Выбери способ оплаты ниже:</i>", {"inline_keyboard": rows})
 
+def check_pay(c, oid):
+    o = ORD.get(oid)
+    if not o or o.get("done"): send(c, "✅ Заказ уже оплачен и в работе!", M_KB); return
+    r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
+    it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
+    paid = (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0))
+    if not paid: send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова)."); return
+    o.update({"done": True}); send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (отправка 1–5 мин).", M_KB)
+    if CFG.get("adm"): send(CFG.get("adm"), f"🔔 <b>НОВЫЙ ОПЛАЧЕННЫЙ ЗАКАЗ!</b>\n\n📦 Товар: <b>{o.get('t')}</b>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n👤 Получатель: <code>{o.get('u')}</code>", {"inline_keyboard": [[{"text": "✅ ЗАКАЗ ВЫДАН", "callback_data": f"done:{oid}", "style": "success"}]]})
+
 def handle(u):
     m = u.get("message")
     if m:
@@ -104,14 +114,3 @@ def handle(u):
         cb = u.get("callback_query", {}); c = cb.get("message", {}).get("chat", {}).get("id"); d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
         if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
         if d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
-        if d.startswith("card:"): o = ORD.get(d.split(":", 1).pop()); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «🔄 ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
-        if d.startswith("done:"):
-            o = ORD.get(d.split(":", 1).pop())
-            if o: send(c, "✅ <b>Отмечено как выдано!</b> Клиент уведомлён."); send(o.get("c"), f"🎉 <b>ВАШ ЗАКАЗ ВЫДАН!</b>\n📦 <b>{o.get('t')}</b> отправлен на <code>{o.get('u')}</code>.\nСпасибо за покупку!", M_KB)
-            return
-        if d.startswith("chk:"):
-            oid = d.split(":", 1).pop(); o = ORD.get(oid)
-            if not o or o.get("done"): send(c, "✅ Заказ уже оплачен и в работе!", M_KB); return
-            r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
-            it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-            if (next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0)):
