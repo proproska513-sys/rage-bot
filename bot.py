@@ -97,4 +97,3 @@ def check_pay(c, oid):
 def handle(u):
     if "callback_query" in u:
         cb = u["callback_query"]; c = cb["message"]["chat"]["id"]; d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb["id"]})
-        if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
