@@ -1,34 +1,51 @@
 import os, time, random, threading, requests
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-S, TOKEN, ADM = chr(47), os.environ.get("BOT_TOKEN", ""), "mandrusya"
-URL, API = f"https:{S}{S}t.me{S}{ADM}", f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
-CPAY, MONO_PERS = os.environ.get("CPAY", ""), os.environ.get("MONO_PERS", "")
+S = chr(47)
+TOKEN = os.environ.get("BOT_TOKEN", "")
+ADM = "mandrusya"
+URL = f"https:{S}{S}t.me{S}{ADM}"
+API = f"https:{S}{S}api.telegram.org{S}bot{TOKEN}{S}"
+CPAY = os.environ.get("CPAY", "")
+MONO_PERS = os.environ.get("MONO_PERS", "")
 ST, ORD, MC, CFG = {}, {}, {"ts": 0, "tx": []}, {"adm": 8450729808}
 SESS = requests.Session()
 
 class H(BaseHTTPRequestHandler):
-    def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
-    def log_message(self, *a): pass
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+    def log_message(self, *a):
+        pass
 
 def post(m, d):
-    try: return SESS.post(API + m, json=d, timeout=15).json()
-    except Exception: return {}
+    try:
+        return SESS.post(API + m, json=d, timeout=15).json()
+    except Exception:
+        return {}
 
 def loop():
-    post("deleteWebhook", {"drop_pending_updates": True}); off = 0
+    post("deleteWebhook", {"drop_pending_updates": True})
+    off = 0
     while True:
         try:
             r = post("getUpdates", {"offset": off, "timeout": 10})
             if isinstance(r, dict) and r.get("ok"):
-                for u in r.get("result", []): off = u.get("update_id", 0) + 1; threading.Thread(target=handle, args=(u,), daemon=True).start()
-        except Exception: time.sleep(1)
+                for u in r.get("result", []):
+                    off = u.get("update_id", 0) + 1
+                    threading.Thread(target=handle, args=(u,), daemon=True).start()
+        except Exception:
+            time.sleep(1)
 
 threading.Thread(target=loop, daemon=False).start()
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever(), daemon=False).start()
 
-def send(c, t, k=None): post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
-def bt(t, st, i): return {"text": t, "style": st, "icon_custom_emoji_id": i}
+def send(c, t, k=None):
+    post("sendMessage", {"chat_id": c, "text": t, "parse_mode": "HTML", **({"reply_markup": k} if k else {})})
+
+def bt(t, st, i):
+    return {"text": t, "style": st, "icon_custom_emoji_id": i}
 
 BAG = "5249495100039390600"
 M_KB = {"keyboard": [[bt("ТГ Звёзды", "primary", BAG), bt("Telegram Premium", "success", "5411173242612249646")], [bt("Подарки", "primary", "5280615440928758599"), bt("Эксклюзивные мишки", "success", "5393388014967735297")], [bt("NFT-подарки", "success", "5454303841069588441"), bt("Поддержка", "danger", "5193180261948339126")]], "resize_keyboard": True}
@@ -42,63 +59,96 @@ EX_BEARS = {"Toy Bear": (490, "🧸", "5393388014967735297"), "Valentine Bear": 
 NFTS = {"Plush Pepe": (1750, "🐸", "5454303841069588441"), "Durov's Cap": (1210, "🧢", "5166159334199002346"), "Precious Peach": (670, "🍑", "5456584112221479756"), "Swiss Watch": (535, "⌚️", "5165971652718101430"), "Vintage Cigar": (380, "🚬", "5456554077515178737"), "Scared Cat": (380, "🎃", "5165820761927058726"), "Diamond Ring": (355, "💍", "5402100905883488232"), "Crystal Ball": (290, "🔮", "5271810272640643747"), "Top Hat": (245, "🎩", "5323337128434755671"), "Berry Box": (200, "🍸", "5285492664056182813"), "Evil Eye": (175, "🧿", "5453916903170924606"), "Spiced Wine": (165, "🍷", "5429410184852171155"), "Homemade Cake": (155, "🎂", "5280659198055572187"), "Candy Cane": (145, "🍬", "5235717240090815819"), "Lol Pop": (140, "🍭", "5262504019108066632")}
 
 def cpay(m, d):
-    try: return SESS.post(f"https:{S}{S}pay.crypt.bot{S}api{S}{m}", json=d, headers={"Crypto-Pay-API-Token": CPAY}, timeout=12).json() if CPAY else {}
-    except Exception: return {}
+    try:
+        return SESS.post(f"https:{S}{S}pay.crypt.bot{S}api{S}{m}", json=d, headers={"Crypto-Pay-API-Token": CPAY}, timeout=12).json() if CPAY else {}
+    except Exception:
+        return {}
 
 def mono_paid(kop, ts):
-    if not MONO_PERS: return False
+    if not MONO_PERS:
+        return False
     now = int(time.time())
     if now - MC.get("ts", 0) >= 62:
         try:
             r = SESS.get(f"https:{S}{S}api.monobank.ua{S}personal{S}statement{S}0{S}{now - 1800}", headers={"X-Token": MONO_PERS}, timeout=10).json()
-            if isinstance(r, list): MC.update({"ts": now, "tx": r})
-        except Exception: pass
+            if isinstance(r, list):
+                MC.update({"ts": now, "tx": r})
+        except Exception:
+            pass
     return any(x.get("amount") == kop and x.get("time", 0) >= ts - 60 for x in MC.get("tx", []))
 
 def get_price(link):
     low = link.lower().strip()
-    if ("t.me/nft/" not in low and "://fragment.com" not in low) or "-" not in low.rstrip(S).split(S).pop(): return 0
-    slug = low.rstrip(S).split(S).pop(); col = slug.split("-", 1).pop(0)
+    if ("t.me/nft/" not in low and "://fragment.com" not in low) or "-" not in low.rstrip(S).split(S).pop():
+        return 0
+    slug = low.rstrip(S).split(S).pop()
+    col = slug.split("-", 1).pop(0)
     for u in (f"https:{S}{S}fragment.com{S}gift{S}{slug}", f"https:{S}{S}fragment.com{S}gifts{S}{col}?sort=price_asc&filter=sale"):
         try:
             html = SESS.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=5).text
             for p in html.split('icon-ton">'):
                 if 'tm-value">' in p:
                     raw = p.split('tm-value">', 1).pop().split("<", 1).pop(0).replace(",", "").strip()
-                    if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 500: return round(float(raw) * 45) + 20
-        except Exception: pass
+                    if raw.replace(".", "", 1).isdigit() and 0.5 <= float(raw) <= 500:
+                        return round(float(raw) * 45) + 20
+        except Exception:
+            pass
     return 0
 
 def cat(d, p, nft=False):
     rows = [[{"text": f"{k} — {next(iter(v))} грн", "callback_data": f"{p}:{k}", "style": "success", "icon_custom_emoji_id": list(v).pop()}] for k, v in d.items()]
-    if nft: rows.append([{"text": "Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary", "icon_custom_emoji_id": "5244571401070865140"}])
+    if nft:
+        rows.append([{"text": "Прислать ссылку на свой NFT / Мишку", "callback_data": "link_nft", "style": "primary", "icon_custom_emoji_id": "5244571401070865140"}])
     rows.append([{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}])
     return {"inline_keyboard": rows}
 
 def order(c, title, price, target):
-    now = int(time.time()); oid = f"{c}_{now}"; kop = random.randint(11, 89)
+    now = int(time.time())
+    oid = f"{c}_{now}"
+    kop = random.randint(11, 89)
     r = cpay("createInvoice", {"asset": "USDT", "amount": str(round(price / 45.6, 2)), "description": f"{title} -> {target}"})
     inv = r.get("result", {}) if isinstance(r, dict) and r.get("ok") else {}
     ORD.update({oid: {"c": c, "t": title, "p": price, "kop": price * 100 + kop, "ts": now, "u": target, "id": inv.get("invoice_id"), "done": False}})
     rows = [[{"text": "ОПЛАТИТЬ ПЕРЕВОДОМ (КАРТА MONO)", "callback_data": f"card:{oid}", "style": "success", "icon_custom_emoji_id": "4965219701572503640"}]]
-    if inv.get("bot_invoice_url"): rows.append([{"text": "ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url"), "icon_custom_emoji_id": "5244571401070865140"}])
+    if inv.get("bot_invoice_url"):
+        rows.append([{"text": "ОПЛАТИТЬ АВТОМАТОМ (CRYPTOBOT)", "url": inv.get("bot_invoice_url"), "icon_custom_emoji_id": "5244571401070865140"}])
     rows.extend([[{"text": "ПРОВЕРИТЬ ОПЛАТУ (MONO / CRYPTO)", "callback_data": f"chk:{oid}", "style": "primary", "icon_custom_emoji_id": BAG}], [{"text": "⬅️ В главное меню 🏠", "callback_data": "main", "style": "danger"}]])
     send(c, f"💳 <b>ОПЛАТА ЗАКАЗА</b>\n\n📦 Товар: <b>{title}</b>\n👤 Получатель: <code>{target}</code>\n💰 К оплате: <code>{price}.{kop}</code> <b>грн</b>\n\n⬇️ <i>Выбери способ оплаты ниже:</i>", {"inline_keyboard": rows})
 
 def check_pay(c, oid):
     o = ORD.get(oid)
-    if not o or o.get("done"): send(c, "✅ Заказ уже оплачен и в работе!", M_KB); return
+    if not o or o.get("done"):
+        send(c, "✅ Заказ уже оплачен и в работе!", M_KB)
+        return
     r = cpay("getInvoices", {"invoice_ids": str(o.get("id"))}) if o.get("id") else {}
     it = r.get("result", {}).get("items", []) if isinstance(r, dict) and r.get("ok") else []
-    if not ((next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0))): send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова)."); return
-    o.update({"done": True}); send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (отправка 1–5 мин).", M_KB)
-    if CFG.get("adm"): send(CFG.get("adm"), f"🔔 <b>НОВЫЙ ОПЛАЧЕННЫЙ ЗАКАЗ!</b>\n\n📦 Товар: <b>{o.get('t')}</b>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n👤 Получатель: <code>{o.get('u')}</code>", {"inline_keyboard": [[{"text": "✅ ЗАКАЗ ВЫДАН", "callback_data": f"done:{oid}", "style": "success"}]]})
+    if not ((next(iter(it), {}).get("status") == "paid") or mono_paid(o.get("kop", 0), o.get("ts", 0))):
+        send(c, "⏳ Платёж ещё не поступил (подожди 30 сек и нажми снова).")
+        return
+    o.update({"done": True})
+    send(c, f"✅ <b>ОПЛАТА ПОДТВЕРЖДЕНА!</b>\n📦 Заказ <b>{o.get('t')}</b> для <code>{o.get('u')}</code> принят в работу (отправка 1–5 мин).", M_KB)
+    if CFG.get("adm"):
+        send(CFG.get("adm"), f"🔔 <b>НОВЫЙ ОПЛАЧЕННЫЙ ЗАКАЗ!</b>\n\n📦 Товар: <b>{o.get('t')}</b>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n👤 Получатель: <code>{o.get('u')}</code>", {"inline_keyboard": [[{"text": "✅ ЗАКАЗ ВЫДАН", "callback_data": f"done:{oid}", "style": "success"}]]})
 
 def handle(u):
     if "callback_query" in u:
-        cb = u.get("callback_query", {}); c = cb.get("message", {}).get("chat", {}).get("id"); d = cb.get("data", ""); post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
-        if d == "main": ST.pop(c, None); send(c, TXT, M_KB); return
-        if d == "link_nft": ST.update({c: {"s": "nl"}}); send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB); return
-        if d.startswith("card:"): o = ORD.get(d.split(":", 1).pop()); send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>") if o else None; return
-        if d.startswith("done:"): o = ORD.get(d.split(":", 1).pop()); (send(c, "✅ <b>Отмечено как выдано!</b>"), send(o.get("c"), f"🎉 <b>ВАШ ЗАКАЗ ВЫДАН!</b>\n📦 <b>{o.get('t')}</b> отправлен на <code>{o.get('u')}</code>.", M_KB)) if o else None; return
-        if d.startswith("chk:"): check_pay(c, d.split(":", 1).pop()); return
+        cb = u.get("callback_query", {})
+        c = cb.get("message", {}).get("chat", {}).get("id")
+        d = cb.get("data", "")
+        post("answerCallbackQuery", {"callback_query_id": cb.get("id")})
+        if d == "main":
+            ST.pop(c, None)
+            send(c, TXT, M_KB)
+            return
+        if d == "link_nft":
+            ST.update({c: {"s": "nl"}})
+            send(c, "🔗 Пришли ссылку на NFT или мишку:", B_KB)
+            return
+        if d.startswith("card:"):
+            o = ORD.get(d.split(":", 1).pop())
+            if o:
+                send(c, f"💳 <b>РЕКВИЗИТЫ MONOBANK</b>\n\n💳 Карта: <code>4874 0700 2382 7379</code>\n💰 Сумма: <code>{o.get('kop', 0)/100:.2f}</code> <b>грн</b>\n\n<i>Переведи ровно с копейками и нажми «ПРОВЕРИТЬ ОПЛАТУ»!</i>")
+            return
+        if d.startswith("done:"):
+            o = ORD.get(d.split(":", 1).pop())
+            if o:
