@@ -13,7 +13,7 @@ CPAY = os.environ.get("CPAY", "")
 MONO_PERS = os.environ.get("MONO_PERS", "")
 MONO_CARD = os.environ.get("MONO_CARD", "НЕ ЗАДАНА")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8450729808"))
-FANCY = os.environ.get("FANCY", "0") == "1"
+FANCY = os.environ.get("FANCY", "1") == "1"
 
 ST = {}
 ORD = {}
@@ -40,39 +40,52 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
-BAD_KEYS = ("style", "icon_custom_emoji_id")
+ICON_KEYS = ("icon_custom_emoji_id",)
+ALL_KEYS = ("style", "icon_custom_emoji_id")
 
 
-def strip_fancy(o):
+def strip_keys(o, keys):
     if isinstance(o, dict):
-        return {k: strip_fancy(v) for k, v in o.items() if k not in BAD_KEYS}
+        return {k: strip_keys(v, keys) for k, v in o.items() if k not in keys}
     if isinstance(o, list):
-        return [strip_fancy(x) for x in o]
+        return [strip_keys(x, keys) for x in o]
     return o
 
 
-def plain(d):
+def degrade(d, keys):
     d2 = dict(d)
     if "reply_markup" in d2:
-        d2["reply_markup"] = strip_fancy(d2["reply_markup"])
+        d2["reply_markup"] = strip_keys(d2["reply_markup"], keys)
     pat = r"<tg-emoji[^>]*>(.*?)</tg-emoji>"
-    if "text" in d2:
-        d2["text"] = re.sub(pat, r"\1", d2["text"])
+    if "text" in d2 and keys == ICON_KEYS or keys == ALL_KEYS:
+        d2["text"] = re.sub(pat, r"\1", d2.get("text", ""))
     return d2
+
+
+def raw(m, d, timeout):
+    return SESS.post(API + m, json=d, timeout=timeout).json()
 
 
 def post(m, d, timeout=15):
     try:
-        if m == "sendMessage" and not FANCY:
-            d = plain(d)
-        r = SESS.post(API + m, json=d, timeout=timeout).json()
-        if not r.get("ok"):
-            log("TG ERROR", m, r)
-            if m == "sendMessage" and r.get("error_code") == 400:
-                r2 = SESS.post(API + m, json=plain(d), timeout=timeout)
-                r = r2.json()
-                if not r.get("ok"):
-                    log("TG ERROR RETRY", m, r)
+        if m != "sendMessage":
+            r = raw(m, d, timeout)
+            if not r.get("ok"):
+                log("TG ERROR", m, r)
+            return r
+        steps = [d, degrade(d, ICON_KEYS), degrade(d, ALL_KEYS)]
+        if not FANCY:
+            steps = [degrade(d, ALL_KEYS)]
+        r = {}
+        for i, dd in enumerate(steps):
+            r = raw(m, dd, timeout)
+            if r.get("ok"):
+                if i > 0 and FANCY:
+                    log("SENT WITH FALLBACK LEVEL", i)
+                return r
+            log("TG ERROR", m, "level", i, r)
+            if r.get("error_code") != 400:
+                break
         return r
     except Exception as e:
         log("POST EXC", m, repr(e))
@@ -200,10 +213,10 @@ def ton_uah():
 def parse_ton_price(html):
     for p in html.split('icon-ton">'):
         if 'tm-value">' in p:
-            raw = p.split('tm-value">', 1)[1].split("<", 1)[0]
-            raw = raw.replace(",", "").strip()
-            if raw.replace(".", "", 1).isdigit():
-                v = float(raw)
+            raw_v = p.split('tm-value">', 1)[1].split("<", 1)[0]
+            raw_v = raw_v.replace(",", "").strip()
+            if raw_v.replace(".", "", 1).isdigit():
+                v = float(raw_v)
                 if 0.5 <= v <= 50000:
                     return round(v * ton_uah()) + 20
     return 0
