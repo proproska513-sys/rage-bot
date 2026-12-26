@@ -1,38 +1,21 @@
-
 import os
-import requests
-import time
+import telebot
 
-TOKEN = os.environ["BOT_TOKEN"]
-API = f"https://api.telegram.org/bot{TOKEN}"
+TOKEN = os.getenv("BOT_TOKEN")
 
-offset = 0
+if not TOKEN:
+    raise ValueError("Не задана переменная окружения BOT_TOKEN")
 
-print("New bot started")
+bot = telebot.TeleBot(TOKEN)
 
-while True:
-    try:
-        data = requests.get(
-            f"{API}/getUpdates",
-            params={"offset": offset, "timeout": 30},
-            timeout=35
-        ).json()
+@bot.message_handler(commands=["start"])
+def send_welcome(message):
+    bot.reply_to(message, "Бот запущен и работает!")
 
-        for update in data.get("result", []):
-            offset = update["update_id"] + 1
-            message = update.get("message", {})
-            chat_id = message.get("chat", {}).get("id")
-            text = message.get("text", "")
+@bot.message_handler(func=lambda message: True)
+def echo_all(message):
+    bot.reply_to(message, message.text)
 
-            if chat_id and text == "/start":
-                requests.post(
-                    f"{API}/sendMessage",
-                    json={
-                        "chat_id": chat_id,
-                        "text": "Привет! Новый бот работает. Магазин пока настраивается."
-                    }
-                )
+if __name__ == "__main__":
+    bot.infinity_polling(skip_pending=True)
 
-    except Exception as error:
-        print("ERROR:", error)
-        time.sleep(3)
